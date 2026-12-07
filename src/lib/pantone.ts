@@ -1,6 +1,6 @@
 // 그해의 팬톤 올해의 색으로 사이트 색을 계산한다. 시안 v0.2(sian/pantone/build.py)의 계산을 옮겼다.
 // 규칙(design.md 결정 기록): 밝고 차분한 색(OKLCH L 0.84 이상, C 0.035 이하)은 바탕에 그대로 쓰고,
-// 나머지는 바탕에 6%만 섞고 포인트로 쓴다. 밤 화면은 같은 색의 어두운 판.
+// 나머지는 바탕에 18%를 섞고 포인트로 쓴다(2026-12-07 6%에서 올림, 해마다 차이가 보이게). 밤 화면은 같은 색의 어두운 판.
 
 // 연도, 이름, 번호, 화면용 근삿값. 두 색인 해는 (바탕에 섞을 색, 포인트 색) 순서.
 export type PantoneYear = [year: number, name: string, code: string, colors: string[]];
@@ -75,7 +75,7 @@ export function palette(e: PantoneYear): Record<string, string> {
   const cols = e[3], base = lab(cols[0]), acc0 = lab(cols[cols.length - 1]);
   const [, C, h] = lch(base), [aL, aC, ah] = lch(acc0);
   const direct = isDirect(e);
-  const bgL = direct ? base : mix(WHITE, base, 0.06);
+  const bgL = direct ? base : mix(WHITE, base, 0.18);
   const inkL = fromLch(0.2, Math.min(C, 0.02), h);
   const accL = direct ? fromLch(0.45, Math.max(C * 2.5, 0.035), h) : acc0;
   const bgD = fromLch(0.22, Math.min(C * 0.35, 0.035), h);
