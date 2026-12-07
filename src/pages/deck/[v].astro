@@ -15,6 +15,11 @@ import { name, tagline, intro, route, emailParts } from '../../data/profile';
 import { techCategories } from '../../data/work';
 import { chapters } from '../../data/story';
 import { currentYear, paletteStyle } from '../../lib/pantone';
+import type { ImageMetadata } from 'astro';
+// 논문 그림은 출판사 저작권이 걸려 공개 저장소에 두지 않고 portfolio/deck-assets/에 둔다.
+// 그 폴더가 없는 곳(GitHub Actions)에서도 빌드가 깨지지 않게 glob으로 읽는다.
+const deckAssets = import.meta.glob<{ default: ImageMetadata }>('../../../../deck-assets/*.png', { eager: true });
+const loraEnv = Object.entries(deckAssets).find(([k]) => k.endsWith('/lora-env.png'))?.[1].default;
 
 export function getStaticPaths() {
   return process.env.DECK ? [{ params: { v: 'general' } }, { params: { v: 'blind' } }] : [];
@@ -64,6 +69,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <section class="slide">
       <header class="sh"><span>걸어온 길</span><span>2 / {total}</span></header>
       <h2 class="st">웹개발에서 강화학습 연구를 거쳐 생성형 AI로</h2>
+      <div class="bd">
       <ol class="route deckroute">
         {route.map((r) => (<li><h3>{r.title}</h3><span class="got">{r.got}</span><p>{r.text}</p></li>))}
       </ol>
@@ -83,6 +89,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
             {techCategories.map(([cat, techs]) => (<><dt>{cat}</dt><dd>{techs.join(', ')}</dd></>))}
           </dl>
         </div>
+      </div>
       </div>
     </section>
 
@@ -111,6 +118,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <section class="slide">
       <header class="sh"><span>프로젝트 1 | 핵심 문제</span><span>4 / {total}</span></header>
       <h2 class="st">행 수로 세던 재식별 방지 규칙을 고객 수로</h2>
+      <div class="bd">
       <div class="core">
         <div class="core-fig"><CountCompare /></div>
         <div class="core-text">
@@ -124,6 +132,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
         <div><b>12,477행</b><span>이전 규칙을 적용하자 모두 그대로 통과</span></div>
         <div><b>872개</b><span>그 안에 있던, 고객이 1~2명뿐인 조합</span></div>
         <div><b>399개</b><span>그중 한 사람뿐인 조합. 고친 뒤 걸러짐</span></div>
+      </div>
       </div>
       <p class="note">당시 합성 거래 데이터로 확인한 수치입니다.</p>
     </section>
@@ -141,11 +150,17 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
             <dt>기술</dt><dd>Python, Q-learning</dd>
             {!blind && <><dt>논문</dt><dd>IEEE Access, 2024.12, DOI 10.1109/ACCESS.2024.3510776</dd></>}
           </dl>
+          <div class="ov-stats two">
+            <div><b>최대 23%</b><span>기기가 밀집한 환경에서 기존 방법인 LR-RL보다 낮은 AoI</span></div>
+            <div><b>31%</b><span>데이터가 큰 환경에서 QRS-MAC보다 낮은 AoI</span></div>
+          </div>
         </div>
-        <div class="ov-stats">
-          <div><b>최대 23%</b><span>기기가 밀집한 환경에서 기존 방법인 LR-RL보다 낮은 AoI</span></div>
-          <div><b>31%</b><span>데이터가 큰 환경에서 QRS-MAC보다 낮은 AoI</span></div>
-        </div>
+        {loraEnv && (
+          <figure class="ov-fig paper">
+            <div class="pimg"><Image src={loraEnv} alt="" widths={[900]} sizes="420px" /></div>
+            <figcaption>논문 그림 3. 기기마다 게이트웨이로 바로 보낼지(초록 선), 릴레이를 거칠지(파란 선)와 전송속도를 함께 고릅니다.</figcaption>
+          </figure>
+        )}
       </div>
     </section>
 
@@ -153,6 +168,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <section class="slide">
       <header class="sh"><span>프로젝트 2 | 핵심 문제</span><span>6 / {total}</span></header>
       <h2 class="st">두 결정을 하나의 행동으로 묶기</h2>
+      <div class="bd">
       <div class="core">
         <div class="core-fig wide"><Lora /></div>
         <div class="core-text">
@@ -163,6 +179,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
           <h4>해결</h4>
           <p>릴레이와 전송속도를 한 번에 고르는 하나의 행동으로 묶었습니다.</p>
         </div>
+      </div>
       </div>
       <p class="note">그림은 개념도입니다. 논문의 실험 수치를 그린 것이 아닙니다. 톱니 그래프는 새 정보가 도착할 때마다 정보의 나이가 떨어지는 모습입니다.</p>
     </section>
@@ -177,13 +194,16 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
           <p class="lead2">고객사에는 이미지를 바꾸는 알고리즘이 여러 개 있었고, 이를 작업마다 필요한 순서로 이어 실행해야 했습니다. 화면에서 블록을 끌어다 선으로 이으면 그 순서대로 실행되는 대시보드를 만들었습니다.</p>
           <dl class="facts2">
             <dt>맡은 일</dt><dd>화면, Django 서버, 알고리즘 연결과 실행 제어</dd>
-            <dt>함께 한 일</dt><dd>개별 알고리즘은 고객사가 만들었습니다. 각 알고리즘의 출력이 다음 입력으로 넘어가는 흐름을 자료로 그려 미팅에서 함께 확인했습니다.</dd>
+            <dt>함께 한 일</dt><dd>각 알고리즘의 출력이 다음 입력으로 넘어가는 흐름을 자료로 그려 미팅에서 고객사와 함께 확인했습니다.</dd>
             <dt>기술</dt><dd>Python, Django, JavaScript, draw2d, jsTree</dd>
+            <dt>마무리</dt><dd>10개월 동안 개발과 검증을 마쳐 고객사에 전달했습니다.</dd>
           </dl>
         </div>
-        <div class="ov-stats">
-          <div><b>10개월</b><span>개발과 검증을 마쳐 고객사에 전달</span></div>
-        </div>
+        <ol class="roles">
+          <li><span class="who">제가 만든 부분</span><b>화면</b><p>jsTree로 그린 대분류, 중분류, 소분류 알고리즘 목록에서 항목을 끌어 draw2d 캔버스에 놓으면 블록이 생기고, 블록끼리 선으로 잇습니다. draw2d는 고객사 요구에 맞게 고쳐 썼습니다.</p></li>
+          <li><span class="who">제가 만든 부분</span><b>Django 서버</b><p>이은 순서대로 알고리즘 함수를 호출하고 실행 정보는 DB로 주고받습니다. 앞 결과를 기다리고, 오류가 나면 화면에 상태를 표시합니다.</p></li>
+          <li class="cl"><span class="who">고객사가 준 부분</span><b>이미지 변환 알고리즘</b><p>개별 변환 알고리즘 함수와, 어떤 블록끼리 이을 수 있는지의 기준.</p></li>
+        </ol>
       </div>
     </section>
 
@@ -191,6 +211,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <section class="slide">
       <header class="sh"><span>프로젝트 3 | 핵심 문제</span><span>8 / {total}</span></header>
       <h2 class="st">이은 순서대로 실행하고, 입력이 모두 오면 다음 단계로</h2>
+      <div class="bd">
       <div class="core">
         <div class="core-fig wide"><Dashboard /></div>
         <div class="core-text">
@@ -202,6 +223,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
           <p>목록에서 끌어 놓은 도형이 엉뚱한 곳에 생기던 좌표 문제를 고쳤습니다.</p>
         </div>
       </div>
+      </div>
       <p class="note">실제 화면의 배치를 따라 다시 그린 그림입니다. 알고리즘 이름과 고객사 정보는 비공개라 쓰지 않았습니다. 실행 중에는 오른쪽 목록 자리가 작업 현황으로 바뀝니다.</p>
     </section>
 
@@ -209,6 +231,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <section class="slide">
       <header class="sh"><span>일하는 방식과 앞으로</span><span>9 / {total}</span></header>
       <h2 class="st">AI와 일을 나누는 방식</h2>
+      <div class="bd">
       <ol class="flow">
         <li><b>설계와 구조를 먼저</b><span>만들 것의 설계와 구조를 먼저 정합니다.</span></li>
         <li><b>AI에 맡기기</b><span>정해 둔 설계대로 구현을 맡깁니다.</span></li>
@@ -224,6 +247,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
           <h4>지금 고민하는 것</h4>
           <ul class="qs">{questions.map((q) => <li>{q}</li>)}</ul>
         </div>
+      </div>
       </div>
       {!blind && <p class="contact1">{site} | {email}</p>}
     </section>
@@ -244,13 +268,15 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
   @media print { .slide { margin: 0; } }
   .slide .ctl { display: none; }
   .slide p { max-width: none; margin: 0; }
-  .sh { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); border-top: 2px solid var(--ink); padding-top: 8px; margin-bottom: 18px; }
+  .sh { display: flex; justify-content: space-between; font-size: 14px; color: var(--sub); border-top: 2px solid var(--ink); padding-top: 8px; margin-bottom: 18px; }
   .sh span:first-child { font-weight: 700; color: var(--ink); }
   h2.st, h2.pt-title { font-family: var(--fh); font-size: 32px; line-height: 1.25; margin: 0 0 18px; }
-  .meta { font-size: 14.5px; color: var(--sub); margin-bottom: 4px !important; }
-  h4 { font-size: 14px; margin: 0 0 6px; font-weight: 800; }
-  .sm { font-size: 14.5px; }
-  .note { position: absolute; left: 48px; right: 48px; bottom: 30px; font-size: 12.5px; color: var(--sub); }
+  .meta { font-size: 15.5px; color: var(--sub); margin-bottom: 4px !important; }
+  h4 { font-size: 15.5px; margin: 0 0 6px; font-weight: 800; }
+  .sm { font-size: 16px; line-height: 1.7; }
+  /* 제목 아래 본문을 남은 높이의 가운데에 둔다. 아래 주석 자리는 비워 둔다 */
+  .bd { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 34px; }
+  .note { position: absolute; left: 48px; right: 48px; bottom: 30px; font-size: 13px; color: var(--sub); }
 
   /* 표지 */
   .cover { flex-direction: row; align-items: center; gap: 64px; padding: 64px 80px; }
@@ -275,47 +301,63 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
   .deckdoc .cmp > div + div { border-left: 1px solid var(--line); border-top: 0; }
 
   /* 걸어온 길 */
-  .deckroute { margin: 6px 0 30px; }
-  .deckroute h3 { font-size: 19px; }
+  .deckroute { margin: 0 0 44px; }
+  .deckroute h3 { margin-bottom: 4px; }
+  .deckroute .got { font-size: 15px; }
+  .deckroute p { font-size: 15px; }
+  .deckroute h3 { font-size: 21px; }
   .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
   .toc { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
-  .toc li { display: grid; grid-template-columns: 3em 1fr auto; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; align-items: baseline; }
-  .toc .k, .toc .p { color: var(--sub); font-size: 13.5px; }
-  .tech { display: grid; grid-template-columns: 7.5em 1fr; gap: 3px 14px; margin: 10px 0 0; font-size: 13.5px; }
+  .toc li { display: grid; grid-template-columns: 3em 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; align-items: baseline; }
+  .toc .k, .toc .p { color: var(--sub); font-size: 14.5px; }
+  .tech { display: grid; grid-template-columns: 7.5em 1fr; gap: 5px 14px; margin: 12px 0 0; font-size: 15px; }
   .tech dt { color: var(--sub); }
   .tech dd { margin: 0; }
 
   /* 개요 */
-  .ov { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; flex: 1; align-items: start; margin-top: 8px; }
-  .lead2 { font-size: 18.5px; line-height: 1.7; margin-bottom: 22px !important; }
-  .facts2 { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px 16px; margin: 0; font-size: 15px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .ov { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin: auto 0; padding-bottom: 8px; }
+  .lead2 { font-size: 20px; line-height: 1.75; margin-bottom: 26px !important; }
+  .facts2 { display: grid; grid-template-columns: 5.5em 1fr; gap: 12px 16px; margin: 0; font-size: 16.5px; line-height: 1.65; border-top: 1px solid var(--line); padding-top: 18px; }
   .facts2 dt { font-weight: 800; }
   .facts2 dd { margin: 0; }
   .ov-fig { margin: 0; border: 1px solid var(--line); }
   .ov-fig img { width: 100%; height: auto; }
-  .ov-fig figcaption { font-size: 13px; color: var(--sub); padding: 10px 12px; border-top: 1px solid var(--line); }
+  .ov-fig figcaption { font-size: 14px; color: var(--sub); padding: 10px 12px; border-top: 1px solid var(--line); }
   .ov-stats { display: grid; gap: 16px; }
   .ov-stats div, .stats div { border-left: 6px solid var(--acc); background: var(--box); padding: 16px 20px; }
   .ov-stats b { display: block; font-family: var(--fh); font-size: 52px; line-height: 1.1; }
-  .ov-stats span, .stats span { display: block; font-size: 15px; color: var(--ink); margin-top: 4px; }
+  .ov-stats.two { grid-template-columns: 1fr 1fr; margin-top: 26px; }
+  .ov-stats.two b { font-size: 40px; }
+  .ov-stats.two span { font-size: 14.5px; }
+  .paper { background: #fff; }
+  .paper .pimg { height: 420px; display: flex; justify-content: center; padding: 14px; }
+  .paper .pimg img { width: auto; height: 100%; }
+  .roles { list-style: none; margin: 0; padding: 0; border: 1.5px solid var(--ink); }
+  .roles li { padding: 16px 22px; }
+  .roles li + li { border-top: 1px solid var(--line); }
+  .roles li.cl { background: var(--box); }
+  .roles .who { display: block; font-size: 13px; color: var(--sub); font-weight: 700; }
+  .roles b { display: block; font-size: 18px; margin: 2px 0 6px; }
+  .roles p { font-size: 14.5px; line-height: 1.65; }
+  .ov-stats span, .stats span { display: block; font-size: 16px; color: var(--ink); margin-top: 4px; }
 
   /* 핵심 문제 */
   /* 그림 칸은 테두리를 빼고도 830px이 넘어야 넓은 판이 보인다(base.css의 .fig) */
   .core { display: grid; grid-template-columns: 860px minmax(0, 1fr); gap: 24px; align-items: start; }
   .core-fig .fig { margin: 0; }
   .core-text h4 { margin-top: 2px; }
-  .core-text p { font-size: 15px; margin-bottom: 14px; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
-  .stats b { display: block; font-family: var(--fh); font-size: 36px; line-height: 1.1; }
+  .core-text p { font-size: 16px; line-height: 1.7; margin-bottom: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .stats b { display: block; font-family: var(--fh); font-size: 40px; line-height: 1.1; }
 
   /* 일하는 방식 */
-  .flow { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: f; }
-  .flow li { border: 1.5px solid var(--ink); padding: 14px 16px; position: relative; counter-increment: f; }
+  .flow { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: f; }
+  .flow li { border: 1.5px solid var(--ink); padding: 20px 20px 18px; position: relative; counter-increment: f; }
   .flow li::before { content: counter(f); position: absolute; top: -12px; left: 12px; background: var(--acc); color: var(--on-acc); border: 1.5px solid var(--ink); font-weight: 800; font-size: 13px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
-  .flow b { display: block; font-size: 17px; margin-bottom: 4px; }
-  .flow span { font-size: 14.5px; color: var(--sub); }
-  .team { font-size: 16px; margin-bottom: 22px !important; }
-  .qs { margin: 0; padding-left: 1.1em; font-size: 15.5px; }
+  .flow b { display: block; font-size: 19px; margin-bottom: 6px; }
+  .flow span { font-size: 16px; color: var(--sub); }
+  .team { font-size: 17.5px; line-height: 1.75; margin-bottom: 36px !important; }
+  .qs { margin: 0; padding-left: 1.1em; font-size: 16px; line-height: 1.7; }
   .qs li { margin-bottom: 6px; }
   .contact1 { position: absolute; left: 48px; right: 48px; bottom: 30px; font-size: 14px; font-weight: 600; text-align: right; }
 </style>
