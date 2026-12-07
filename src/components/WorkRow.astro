@@ -1,0 +1,29 @@
+---
+// 전체 이력의 한 줄. 상세 페이지가 있으면 링크, 없으면 눌러서 펼치는 줄.
+import type { WorkItem } from '../data/work';
+
+interface Props {
+  item: WorkItem;
+}
+
+const { item } = Astro.props;
+const meta = item.tech.slice(0, 3).join(', ');
+// 기술 거르기에 쓰는 목록. 기술 이름에 | 가 없어서 구분자로 쓴다
+const techs = item.tech.join('|');
+---
+{item.href ? (
+  <a class="row" href={item.href} data-tech={techs}>
+    <span class="yr">{item.year}</span>
+    <div><h3>{item.title}</h3><p>{item.oneLine}</p></div>
+    <span class="meta">{meta} <span class="go">자세히</span></span>
+  </a>
+) : (
+  <details id={`w-${item.id}`} data-tech={techs}>
+    <summary class="row">
+      <span class="yr">{item.year}</span>
+      <div><h3>{item.title}</h3><p>{item.oneLine}</p></div>
+      <span class="meta">{meta}</span>
+    </summary>
+    <div class="three"><p>{item.summary}</p></div>
+  </details>
+)}

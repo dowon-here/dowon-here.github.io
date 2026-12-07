@@ -1,0 +1,37 @@
+---
+// 대표 프로젝트 상세. 글은 src/content/projects/*.md에서, 도판은 figures 목록에서 가져온다.
+// 순서: 머리 정보 → 제목 → 첫 문단 → 도판과 설명 → 사실 표 → 덧붙인 그림 → 다음 읽을 것
+import { getCollection, render } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+import Dashboard from '../../components/figures/Dashboard.astro';
+import Lora from '../../components/figures/Lora.astro';
+import CountCompare from '../../components/figures/CountCompare.astro';
+import DeckP17 from '../../components/figures/DeckP17.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+// 검색 결과와 링크 미리보기에 쓰는 설명: 첫 문단의 첫 문장
+const description = (entry.body ?? '').trim().split(/(?<=다\.)\s/)[0];
+const figures = { dashboard: Dashboard, lora: Lora, 'count-compare': CountCompare };
+const extras = { 'deck-p17': DeckP17 };
+const Figure = figures[d.figure];
+const Extra = d.extra ? extras[d.extra] : null;
+---
+<Page title={d.title} description={description} nav="work" back={{ href: '/work/', label: '전체 이력' }} head={d.head}>
+  <div class="lead"><Content /></div>
+  <Figure />
+  <p class="cap">{d.caption}</p>
+  <dl class="facts">
+    {d.facts.map((f) => (<><dt>{f.term}</dt><dd>{f.text}</dd></>))}
+  </dl>
+  {Extra && <Extra />}
+  <div class="next">
+    {d.next.map((n) => (<a href={n.href}><span>{n.label}</span><b>{n.title}</b></a>))}
+  </div>
+</Page>

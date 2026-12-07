@@ -1,0 +1,17 @@
+---
+// 같은 조합을 행으로 셀 때와 고객으로 셀 때의 판정 비교. 움직임 없음.
+---
+<div class="fig cmp" role="img" aria-label="같은 조합을 행 단위로 세면 통과하고 고객 단위로 세면 걸러지는 예시">
+  <div>
+    <b>행으로 셀 때</b>
+    <table><tr><th>조합</th><th>행</th></tr><tr><td>30대, 서울, 카페</td><td>6</td></tr></table>
+    <p class="verdict">6행, 기준 5 이상이라 통과</p>
+    <p class="sub">거래를 조인하면 한 고객이 여러 행으로 나타납니다.</p>
+  </div>
+  <div>
+    <b>고객으로 셀 때</b>
+    <table><tr><th>조합</th><th>고객</th></tr><tr><td>30대, 서울, 카페</td><td>1</td></tr></table>
+    <p class="verdict">1명, 기준 미달이라 차단</p>
+    <p class="sub">출력 차원 전체로 묶어 고유 고객 수로 판정합니다.</p>
+  </div>
+</div>

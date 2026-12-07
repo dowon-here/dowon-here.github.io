@@ -1,0 +1,51 @@
+# main에 올리면 빌드해서 GitHub Pages에 배포한다.
+# 1월 1일 0시(서울)에도 다시 빌드해 그해의 팬톤 색으로 바꾼다. 이 빌드는 고친 날(정보의 나이)을 바꾸지 않는다.
+# 주의: 저장소에 60일 넘게 커밋이 없으면 GitHub가 예약 실행을 멈춘다. 그때는 Actions 화면에서 다시 켜거나 직접 실행한다.
+name: 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 15 31 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # 그해 색을 고르는 연도와 고친 날을 서울 기준으로 센다(서버는 UTC라 1월 1일 0시에도 지난해로 읽힌다)
+    env:
+      TZ: Asia/Seoul
+    steps:
+      # 정보의 나이가 마지막 커밋 날짜를 읽으므로 이력을 모두 받는다
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

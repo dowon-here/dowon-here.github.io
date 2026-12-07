@@ -1,0 +1,7 @@
+---
+// 최종 발표자료 17쪽(로고와 큰 제목을 잘라 냄). 전체 발표자료는 팀원 동의 전까지 싣지 않는다.
+import { Image } from 'astro:assets';
+import deck from '../../assets/deck-p17.jpg';
+---
+<figure class="fig deck"><Image src={deck} alt="발표자료 17쪽. 가명 정보 층은 사내 담당자와 배치 작업만 접근하고, 에이전트의 실행 엔진은 익명 정보 층에만 접근하도록 데이터베이스 계정 권한으로 나눈 구조" widths={[800, 1080, 1695]} sizes="(max-width: 1120px) 90vw, 1080px" /></figure>
+<p class="cap">최종 발표자료 17쪽. 에이전트가 실행하는 조회는 익명 정보에만 닿고, 가명 정보는 데이터베이스 계정 권한으로 막았습니다. 위에 적은 스키마별 접근 권한 분리가 이 구조입니다.</p>

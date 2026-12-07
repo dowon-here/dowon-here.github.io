@@ -1,0 +1,41 @@
+/* 시안 v0.2(sian/pantone)의 서체와 색을 입힌다. base.css 다음에 읽힌다.
+   COLOUR 그해의 팬톤 올해의 색 하나에서 바탕, 글, 포인트를 계산한다(src/lib/pantone.ts).
+          값은 html 요소의 style 속성(--bgL, --bgD 등)으로 들어오고, 낮과 밤은 기기 설정을 따른다.
+          포인트 색은 점, 밑줄, 정보의 나이 표시에만 쓰고 선은 글색 계열로 둔다.
+   TYPE   이름 송명, 제목 본명조, 한 줄 문구 고운돋움, 본문 Noto Sans KR + Arial.
+          영문과 숫자는 Arial과 Times New Roman이 먼저 잡고, 한글은 뒤의 서체로 넘어간다. */
+:root{
+  --bg:light-dark(var(--bgL),var(--bgD));--ink:light-dark(var(--inkL),var(--inkD));--sub:light-dark(var(--subL),var(--subD));
+  --line:light-dark(var(--lineL),var(--lineD));--box:light-dark(var(--boxL),var(--boxD));--mid:light-dark(var(--midL),var(--midD));
+  --acc:light-dark(var(--accL),var(--accD));--on-acc:light-dark(var(--onAccL),var(--onAccD));
+  --fb:Arial,var(--font-noto-sans),"Apple SD Gothic Neo",sans-serif;
+  --fh:"Times New Roman",var(--font-noto-serif),serif;
+  --fname:"Times New Roman",var(--font-song-myung),serif;
+  --ftag:Arial,var(--font-gowun-dodum),sans-serif;
+}
+body{font-family:var(--fb);word-break:keep-all;overflow-wrap:break-word}
+button,.fig svg text{font-family:var(--fb)}
+.hero h1,.bar>a{font-family:var(--fname);font-weight:400}
+.bar>a{font-size:20px}
+h1.pt,h2,h3{font-family:var(--fh)}
+.tag1{font-family:var(--ftag);font-weight:400}
+.photo{filter:none}
+.route li:last-child::before{background:var(--acc);border-color:var(--ink)}
+.dot{background:var(--acc);box-shadow:0 0 0 2px var(--ink)}
+#pkt{fill:var(--acc);stroke:var(--ink);stroke-width:1.5}
+.aoi svg{background:var(--acc);color:var(--on-acc);padding:2px 4px}
+a{text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.bar nav a[aria-current=page]{text-decoration-color:var(--acc);text-decoration-thickness:3px}
+
+/* 취미 칸의 팬톤 색: 지금 색과 다른 해 고르기 */
+.ptx{margin-top:6px}
+.ptx summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border:1px solid var(--mid);padding:3px 12px 3px 4px;min-height:36px;font-size:14.5px}
+.ptx summary::-webkit-details-marker{display:none}
+.ptx summary::after{content:"다른 해 보기";color:var(--sub);font-size:13px;margin-left:4px}
+.ptx[open] summary::after{content:"닫기"}
+.ptx summary i{display:block;width:26px;height:26px;border:1px solid var(--ink)}
+.ptl{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:10px 0 6px;max-width:560px}
+.ptl button{display:grid;gap:2px;padding:4px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px Arial,sans-serif;cursor:pointer}
+.ptl button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.ptl b{display:block;height:24px;border:1px solid color-mix(in oklab,var(--ink) 20%,transparent)}
+.ptnote{font-size:13.5px;color:var(--sub);margin:4px 0 0;max-width:56ch}

@@ -1,0 +1,25 @@
+---
+// 일반 페이지의 본문 틀. 제목 한 줄과 본문 칸.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  nav?: 'story' | 'work' | 'now' | 'colophon';
+  back?: { href: string; label: string };
+  // 상세 페이지 제목 위의 머리 정보 한 줄
+  head?: string;
+}
+
+const { title, description, nav, back, head } = Astro.props;
+---
+<Base title={title} description={description} nav={nav}>
+  <div class="band">
+    <div class="wrap">
+      {back && <a class="back" href={back.href}>{back.label}</a>}
+      {head && <div class="head">{head}</div>}
+      <h1 class="pt">{title}</h1>
+      <slot />
+    </div>
+  </div>
+</Base>

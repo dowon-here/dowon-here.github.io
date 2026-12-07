@@ -1,0 +1,126 @@
+---
+// 대시보드 재구성 그림. 와이어의 그리는 코드를 빌드 때 실행해 SVG로 굽는다.
+// 실제 화면처럼 캔버스 옆(세로 판은 아래) 한 자리에 알고리즘 목록이 있고, 실행을 누르면 그 자리가 작업 현황으로 바뀐다.
+// 연결선 순서대로 진행하고, 입력이 둘인 D는 두 결과가 모두 올 때까지 기다린다.
+// 넓은 판과 세로 판을 함께 굽고, 그림 칸 폭에 따라 하나만 보인다(base.css의 .fig).
+type Pos = { x: number; y: number };
+const names: Record<string, string> = { data: '데이터', a: '알고리즘 A', b: '알고리즘 B', c: '알고리즘 C', d: '알고리즘 D' };
+const order = ['data', 'a', 'b', 'c', 'd'];
+// [시작, 끝, 끝 노드의 입력 자리]. D는 입력이 두 개라 C는 첫째, B는 둘째 자리로 들어간다
+const edges: [string, string, number][] = [['data', 'a', 0], ['data', 'b', 0], ['a', 'c', 0], ['c', 'd', 0], ['b', 'd', 1]];
+const inputs: Record<string, number> = { data: 0, a: 1, b: 1, c: 1, d: 2 };
+const W = 104, H = 40;
+
+// 연결선과 노드. across면 왼쪽에서 들어와 오른쪽으로 나가고, 아니면 위에서 들어와 아래로 나간다. 선은 실제 화면처럼 직각으로 꺾는다
+const graph = (pos: Record<string, Pos>, across: boolean) => {
+  const out = (n: string): [number, number] => (across ? [pos[n].x + W / 2, pos[n].y] : [pos[n].x, pos[n].y + H / 2]);
+  const inn = (n: string, i: number): [number, number] => {
+    const off = inputs[n] > 1 ? (i ? 1 : -1) * (across ? 10 : 24) : 0;
+    return across ? [pos[n].x - W / 2, pos[n].y + off] : [pos[n].x + off, pos[n].y - H / 2];
+  };
+  let s = edges.map(([f, t, k], i) => {
+    const [x1, y1] = out(f), [x2, y2] = inn(t, k);
+    const d = across ? `M${x1},${y1} H${(x1 + x2) / 2} V${y2} H${x2}` : `M${x1},${y1} V${(y1 + y2) / 2} H${x2} V${y2}`;
+    return `<path data-e="${i}" d="${d}" fill="none" stroke="var(--mid)" stroke-width="2"/>`;
+  }).join('');
+  const dot = ([cx, cy]: [number, number]) => `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
+  order.forEach((k) => {
+    const n = pos[k], isData = k === 'data';
+    let ports = dot(out(k));
+    for (let i = 0; i < inputs[k]; i++) ports += dot(inn(k, i));
+    s += `<g data-n="${k}"><rect x="${n.x - W / 2}" y="${n.y - H / 2}" width="${W}" height="${H}" fill="${isData ? 'var(--ink)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/><text x="${n.x}" y="${n.y + 5}" text-anchor="middle" style="fill:${isData ? 'var(--bg)' : 'var(--ink)'}">${names[k]}</text>${ports}</g>`;
+  });
+  return s;
+};
+const title = (t: string, x: number, y: number) => `<text x="${x}" y="${y}" style="font-weight:800">${t}</text>`;
+const item = (t: string, x: number, y: number, leaf: boolean) => `<text x="${x}" y="${y}" style="fill:${leaf ? 'var(--ink)' : 'var(--sub)'}">${t}</text>`;
+const hint = (x: number, y: number) => `<text x="${x}" y="${y}" style="fill:var(--sub);font-size:12px">끌어서 캔버스에 놓기</text>`;
+const status = (k: string, x: number, xEnd: number, y: number) => `<text x="${x}" y="${y}">${names[k]}</text><text x="${xEnd}" y="${y}" text-anchor="end" data-st="${k}" style="fill:var(--sub)">대기</text>`;
+const wait = (x: number, y: number) => `<text x="${x}" y="${y}" text-anchor="middle" data-wait style="fill:var(--sub);font-size:12px">입력 2개</text>`;
+// 같은 자리에 목록과 작업 현황을 겹쳐 두고, 처음에는 목록만 보인다
+const panel = (list: string, stat: string) => `<g data-panel="list">${list}</g><g data-panel="status" visibility="hidden">${stat}</g>`;
+
+// 넓은 판 900×400: 왼쪽 캔버스, 오른쪽 목록(실행하면 작업 현황)
+let wide = `<rect x="1" y="1" width="898" height="398" fill="none" stroke="var(--line)"/><text x="16" y="30" style="fill:var(--sub)">캔버스</text>`;
+wide += graph({ data: { x: 110, y: 200 }, a: { x: 270, y: 115 }, b: { x: 270, y: 285 }, c: { x: 430, y: 115 }, d: { x: 590, y: 200 } }, true);
+wide += wait(590, 248);
+let wl = title('알고리즘 목록', 746, 30);
+([['▾ 전처리', 62, 0], ['알고리즘 A', 90, 1], ['알고리즘 B', 116, 1], ['▾ 변환', 150, 0], ['알고리즘 C', 178, 1], ['알고리즘 D', 204, 1], ['▸ 후처리', 238, 0]] as const).forEach(([t, y, l]) => { wl += item(t, l ? 764 : 746, y, !!l); });
+wl += hint(746, 372);
+let ws = title('작업 현황', 746, 30);
+order.forEach((k, i) => { ws += status(k, 746, 884, 70 + i * 30); });
+wide += `<rect x="731" y="1" width="168" height="398" fill="var(--box)"/>` + panel(wl, ws);
+
+// 세로 판 360×542: 위 캔버스(위에서 아래로 흐름), 아래 목록(실행하면 작업 현황)
+let tall = `<text x="14" y="24" style="fill:var(--sub)">캔버스</text>`;
+tall += graph({ data: { x: 180, y: 64 }, a: { x: 100, y: 154 }, b: { x: 260, y: 154 }, c: { x: 100, y: 244 }, d: { x: 180, y: 334 } }, false);
+tall += wait(180, 380);
+let tl = title('알고리즘 목록', 14, 427);
+([[['▾ 전처리', 0], ['알고리즘 A', 1], ['알고리즘 B', 1]], [['▾ 변환', 0], ['알고리즘 C', 1], ['알고리즘 D', 1]], [['▸ 후처리', 0]]] as const).forEach((col, ci) => {
+  col.forEach(([t, l], ri) => { tl += item(t, 14 + ci * 118 + (l ? 10 : 0), 455 + ri * 24, !!l); });
+});
+tl += hint(14, 527);
+let ts = title('작업 현황', 14, 427);
+order.forEach((k, i) => { ts += status(k, i % 2 ? 194 : 14, i % 2 ? 346 : 166, 455 + Math.floor(i / 2) * 26); });
+tall += `<rect x="1" y="400" width="358" height="141" fill="var(--box)"/>` + panel(tl, ts);
+
+const label = '왼쪽 캔버스에서 알고리즘 블록을 선으로 잇고, 오른쪽 알고리즘 목록 자리가 실행 중에는 작업 현황으로 바뀌는 대시보드를 다시 그린 그림';
+---
+<div class="fig dash">
+  <svg class="wide" viewBox="0 0 900 400" role="img" aria-label={label} set:html={wide}></svg>
+  <svg class="tall" viewBox="0 0 360 542" role="img" aria-label={label} set:html={tall}></svg>
+</div>
+<div class="ctl"><button type="button" id="runDash">실행</button><span class="sub" id="dashMsg" aria-live="polite">실행을 누르면 목록 자리가 작업 현황으로 바뀌고, 연결선 순서대로 진행됩니다.</span></div>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const order = ['data', 'a', 'b', 'c', 'd'];
+  const edgeCount = 5;
+  const msg = document.getElementById('dashMsg')!;
+  // 두 판을 함께 바꾼다. 화면에 보이는 것은 하나뿐이다
+  const all = <T extends Element>(sel: string) => document.querySelectorAll<T>('.dash ' + sel);
+  const setWait = (s: string) => all('[data-wait]').forEach((t) => (t.textContent = s));
+  const showStatus = (on: boolean) => {
+    all('[data-panel="list"]').forEach((g) => g.setAttribute('visibility', on ? 'hidden' : 'visible'));
+    all('[data-panel="status"]').forEach((g) => g.setAttribute('visibility', on ? 'visible' : 'hidden'));
+  };
+
+  type State = 'idle' | 'run' | 'done';
+  const setN = (k: string, state: State) => {
+    all(`[data-n="${k}"]`).forEach((g) => {
+      const r = g.querySelector('rect')!, t = g.querySelector('text')!;
+      if (state === 'run') { r.setAttribute('fill', 'var(--mid)'); t.style.fill = 'var(--ink)'; }
+      else if (state === 'done') { r.setAttribute('fill', 'var(--ink)'); t.style.fill = 'var(--bg)'; }
+      else { r.setAttribute('fill', k === 'data' ? 'var(--ink)' : 'var(--bg)'); t.style.fill = k === 'data' ? 'var(--bg)' : 'var(--ink)'; }
+    });
+    all<SVGTextElement>(`[data-st="${k}"]`).forEach((st) => {
+      st.textContent = state === 'run' ? '실행 중' : state === 'done' ? '완료' : '대기';
+      st.style.fill = state === 'idle' ? 'var(--sub)' : 'var(--ink)';
+    });
+  };
+  const setE = (i: number, on: boolean) => all(`[data-e="${i}"]`).forEach((e) => e.setAttribute('stroke', on ? 'var(--ink)' : 'var(--mid)'));
+
+  // [할 일, 다음 단계까지 기다릴 ms]
+  const steps: [() => void, number][] = [
+    [() => { showStatus(true); setN('data', 'done'); msg.textContent = '목록 자리가 작업 현황으로 바뀌고, 데이터 노드에서 시작합니다.'; }, 700],
+    [() => { setE(0, true); setE(1, true); setN('a', 'run'); setN('b', 'run'); msg.textContent = '연결선을 따라 A와 B가 실행됩니다.'; }, 900],
+    [() => { setN('b', 'done'); setE(4, true); setWait('입력 1/2 도착, 대기'); msg.textContent = 'B가 먼저 끝났지만 D는 C의 결과를 기다립니다.'; }, 900],
+    [() => { setN('a', 'done'); setE(2, true); setN('c', 'run'); }, 900],
+    [() => { setN('c', 'done'); setE(3, true); setWait('입력 2/2 도착'); setN('d', 'run'); msg.textContent = '두 입력이 모두 도착해 D가 실행됩니다.'; }, 900],
+    [() => { setN('d', 'done'); msg.textContent = '모든 단계가 끝났습니다.'; }, 0],
+  ];
+
+  let timers: number[] = [];
+  document.getElementById('runDash')!.addEventListener('click', () => {
+    timers.forEach(clearTimeout);
+    timers = [];
+    showStatus(false);
+    order.forEach((k) => setN(k, 'idle'));
+    for (let i = 0; i < edgeCount; i++) setE(i, false);
+    setWait('입력 2개');
+    // 동작 줄이기 설정이면 마지막 상태로 바로 간다
+    if (reduce) { steps.forEach(([f]) => f()); return; }
+    let t = 0;
+    steps.forEach(([f, ms]) => { timers.push(window.setTimeout(f, t)); t += ms; });
+  });
+</script>

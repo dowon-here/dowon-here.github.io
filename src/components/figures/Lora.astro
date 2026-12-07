@@ -1,0 +1,114 @@
+---
+// LoRa 릴레이망과 AoI 톱니 그래프. 와이어의 그리는 코드를 빌드 때 실행해 SVG로 굽는다.
+// 재생을 누르면 톱니가 시간순으로 다시 그려지고, 패킷이 기기에서 릴레이를 거쳐 게이트웨이로 간다.
+// 넓은 판과 세로 판을 함께 굽고, 그림 칸 폭에 따라 하나만 보인다(base.css의 .fig).
+import { wide, tall, arrivals as arr, T, base, type Geometry } from './lora-geometry';
+
+// 망(기기, 릴레이, 게이트웨이)과 톱니 그래프. 글자 자리는 판마다 다르게 받는다
+const draw = (g: Geometry, labels: string, note: string) => {
+  const { devs, relays, gw, gx0, gx1, gy0, gy1, X, Y, relayOf } = g;
+  let s = labels;
+  devs.forEach((d, i) => { const r = relayOf(i); s += `<line x1="${d[0]}" y1="${d[1]}" x2="${r[0]}" y2="${r[1]}" stroke="var(--line)" stroke-width="1.5"/>`; });
+  relays.forEach((r) => { s += `<line x1="${r[0]}" y1="${r[1]}" x2="${gw[0]}" y2="${gw[1]}" stroke="var(--line)" stroke-width="1.5"/>`; });
+  devs.forEach((d) => { s += `<circle cx="${d[0]}" cy="${d[1]}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`; });
+  relays.forEach((r) => { s += `<rect x="${r[0] - 12}" y="${r[1] - 12}" width="24" height="24" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`; });
+  s += `<path d="M${gw[0] - 16},${gw[1] + 16} L${gw[0]},${gw[1] - 18} L${gw[0] + 16},${gw[1] + 16} Z" fill="var(--ink)"/>`;
+  s += note;
+  s += `<line x1="${gx0}" y1="${gy1}" x2="${gx1}" y2="${gy1}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${gx0}" y1="${gy0 - 10}" x2="${gx0}" y2="${gy1}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s += `<text x="${gx0 - 8}" y="${gy0}" text-anchor="end" style="font-size:12px;fill:var(--sub)">AoI</text><text x="${gx1}" y="${gy1 + 18}" text-anchor="end" style="font-size:12px;fill:var(--sub)">시간</text>`;
+  const pts: [number, number][] = [[0, 0.6]];
+  let last = 0, age0 = 0.6;
+  arr.forEach((t) => { const a = age0 + (t - last); pts.push([t, a]); pts.push([t, base]); age0 = base; last = t; });
+  pts.push([T, age0 + (T - last)]);
+  s += `<polyline data-saw points="${pts.map(([t, a]) => X(t).toFixed(1) + ',' + Y(a).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s += `<line data-cur x1="${gx0}" y1="${gy0 - 10}" x2="${gx0}" y2="${gy1}" stroke="var(--mid)" stroke-width="1.5" visibility="hidden"/><circle data-pkt r="6" fill="var(--ink)" visibility="hidden"/>`;
+  return s;
+};
+const sub = (x: number, y: number, t: string, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--sub)">${t}</text>`;
+const bold = (x: number, y: number, t: string) => `<text x="${x}" y="${y}" style="font-weight:800">${t}</text>`;
+
+const wideSvg = draw(
+  wide,
+  `<rect x="1" y="1" width="898" height="418" fill="none" stroke="var(--line)"/>` + sub(40, 270, '기기') + sub(306, 250, '릴레이') + sub(530, 200, '게이트웨이'),
+  bold(640, 70, '릴레이와 전송속도를') + bold(640, 92, '한 번에 고르는 행동') + sub(640, 118, '전송속도의 선택지가') + sub(640, 138, '릴레이에 따라 달라서') + sub(640, 158, '두 결정을 하나로 묶었다'),
+);
+const tallSvg = draw(
+  tall,
+  sub(45, 264, '기기', 'middle') + sub(180, 264, '릴레이', 'middle') + sub(310, 264, '게이트웨이', 'middle'),
+  `<line x1="14" y1="286" x2="346" y2="286" stroke="var(--line)"/>` + bold(14, 314, '릴레이와 전송속도를 한 번에 고르는 행동') + sub(14, 338, '전송속도의 선택지가 릴레이에 따라 달라서') + sub(14, 360, '두 결정을 하나로 묶었다'),
+);
+const label = '기기에서 릴레이를 거쳐 게이트웨이로 가는 망과, 정보의 나이가 시간에 따라 오르다 새 정보가 도착하면 떨어지는 톱니 그래프';
+---
+<div class="fig lora">
+  <svg class="wide" viewBox="0 0 900 420" role="img" aria-label={label} set:html={wideSvg}></svg>
+  <svg class="tall" viewBox="0 0 360 530" role="img" aria-label={label} set:html={tallSvg}></svg>
+</div>
+<div class="ctl"><button type="button" id="runLora">재생</button><span class="sub">패킷이 게이트웨이에 닿을 때마다 정보의 나이가 떨어집니다.</span></div>
+
+<script>
+  import { wide, tall, arrivals as arr, T, type Geometry } from './lora-geometry';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const btn = document.getElementById('runLora') as HTMLButtonElement;
+  // 동작 줄이기 설정이면 그림은 이미 다 그려진 마지막 상태로 두고 재생 버튼을 감춘다
+  if (reduce) btn.parentElement!.hidden = true;
+
+  // 판 하나의 재생 준비. 보이지 않는 판은 길이를 잴 수 없으므로 건너뛴다
+  const setup = (svg: SVGSVGElement, g: Geometry) => {
+    const saw = svg.querySelector('[data-saw]') as SVGPolylineElement;
+    const cur = svg.querySelector('[data-cur]')!;
+    const pkt = svg.querySelector('[data-pkt]')!;
+    const len = saw.getTotalLength();
+    saw.style.strokeDasharray = String(len);
+    saw.style.strokeDashoffset = String(len);
+    cur.setAttribute('visibility', 'visible');
+    pkt.setAttribute('visibility', 'visible');
+    return (t: number, end: boolean) => {
+      if (end) {
+        saw.style.strokeDasharray = '';
+        saw.style.strokeDashoffset = '';
+        cur.setAttribute('visibility', 'hidden');
+        pkt.setAttribute('visibility', 'hidden');
+        return;
+      }
+      // 지금 시각까지의 톱니만 보이게 한다
+      let lo = 0, hi = len;
+      for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; saw.getPointAtLength(m).x < g.X(t) ? (lo = m) : (hi = m); }
+      saw.style.strokeDashoffset = String(len - hi);
+      cur.setAttribute('x1', String(g.X(t)));
+      cur.setAttribute('x2', String(g.X(t)));
+      // 다음 도착까지 패킷이 기기 → 릴레이 → 게이트웨이로 간다
+      const prev = [0, ...arr].filter((a) => a <= t).pop()!;
+      const next = arr.find((a) => a > t) ?? T;
+      const k = Math.min(1, Math.max(0, (t - prev) / Math.max(0.01, next - prev)));
+      const idx = Math.max(0, arr.findIndex((a) => a > t)) % g.devs.length;
+      const dv = g.devs[idx], rl = g.relayOf(idx), gw = g.gw;
+      let px: number, py: number;
+      if (k < 0.5) { const q = k / 0.5; px = dv[0] + (rl[0] - dv[0]) * q; py = dv[1] + (rl[1] - dv[1]) * q; }
+      else { const q = (k - 0.5) / 0.5; px = rl[0] + (gw[0] - rl[0]) * q; py = rl[1] + (gw[1] - rl[1]) * q; }
+      pkt.setAttribute('cx', String(px));
+      pkt.setAttribute('cy', String(py));
+    };
+  };
+
+  let raf = 0;
+  let stop: (() => void) | null = null;
+  btn.addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    stop?.();
+    const svgs = [['.lora svg.wide', wide], ['.lora svg.tall', tall]] as const;
+    const runs = svgs
+      .map(([sel, g]) => [document.querySelector(sel) as SVGSVGElement, g] as const)
+      .filter(([svg]) => svg.getClientRects().length > 0)
+      .map(([svg, g]) => setup(svg, g));
+    stop = () => runs.forEach((r) => r(0, true));
+    const dur = 6500, t0 = performance.now();
+    const frame = (n: number) => {
+      const p = Math.min(1, (n - t0) / dur);
+      runs.forEach((r) => r(p * T, p >= 1));
+      if (p < 1) raf = requestAnimationFrame(frame);
+      else stop = null;
+    };
+    raf = requestAnimationFrame(frame);
+  });
+</script>

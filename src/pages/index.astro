@@ -1,0 +1,146 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { techCategories, techCount } from '../data/work';
+import { name, tagline, intro, about, route, featured, emailParts, elsewhere } from '../data/profile';
+import photo from '../assets/photo.jpg';
+import { PANTONE, currentYear, palette, swatch } from '../lib/pantone';
+
+const pt = currentYear();
+
+---
+<Base title={name}>
+  <div class="band">
+    <div class="wrap hero">
+      <div>
+        <h1>{name}</h1>
+        <p class="tag1">{tagline}</p>
+        <p class="intro">{intro}</p>
+        <div class="links">
+          <span class="mail"><a class="em" data-u={emailParts.user} data-d={emailParts.domain}>이메일(스크립트를 켜면 보입니다)</a><button type="button" class="copy" aria-label="이메일 주소 복사">복사</button><span class="sub copied" aria-live="polite"></span></span>
+          {elsewhere.filter((l) => l.href).map((l) => <a href={l.href!}>{l.label}</a>)}
+        </div>
+      </div>
+      <div class="photo"><Image src={photo} alt="김도원 증명사진" widths={[168, 336]} sizes="168px" loading="eager" /></div>
+    </div>
+  </div>
+
+  <div class="band tight">
+    <div class="wrap">
+      <dl class="about">
+        {about.map((row) => (
+          <>
+            <dt>{row.term}</dt>
+            {row.term === '취미' ? (
+              <dd>{row.text}
+                <details class="ptx">
+                  <summary><i id="ptsw" style={`background:${swatch(pt)}`}></i><span id="ptnow">{pt[0]} {pt[1]}</span></summary>
+                  <div class="ptl" id="ptl">
+                    {PANTONE.map((e) => (
+                      <button type="button" data-y={e[0]} data-name={e[1]} data-sw={swatch(e)} data-pal={JSON.stringify(palette(e))} aria-pressed={String(e[0] === pt[0])} aria-label={`${e[0]} ${e[1]}`} title={`${e[0]} ${e[1]} (${e[2]})`}>
+                        <b style={`background:${swatch(e)}`}></b>{e[0]}
+                      </button>
+                    ))}
+                  </div>
+                  <p class="ptnote">이 사이트는 그해의 팬톤 올해의 색으로 칠합니다. 다른 해를 누르면 바뀝니다.</p>
+                </details>
+              </dd>
+            ) : (
+              <dd>{row.text}</dd>
+            )}
+          </>
+        ))}
+      </dl>
+      <dl class="about" style="margin-top:22px">
+        {techCategories.map(([cat, techs]) => (
+          <>
+            <dt>{cat}</dt>
+            <dd class="chips">
+              {techs.map((t) => (
+                <a href={`/work/?tech=${encodeURIComponent(t)}`}>{t}<small>{techCount(t)}</small></a>
+              ))}
+            </dd>
+          </>
+        ))}
+      </dl>
+    </div>
+  </div>
+
+  <div class="band tight">
+    <div class="wrap">
+      <h2>걸어온 길</h2>
+      <ol class="route">
+        {route.map((r) => (
+          <li><a href={r.href}><h3>{r.title}</h3><span class="got">{r.got}</span><p>{r.text}</p></a></li>
+        ))}
+      </ol>
+      <div class="morelinks"><a href="/story/">이야기 전체 읽기</a><a href="/work/">전체 이력 18개 보기</a></div>
+    </div>
+  </div>
+
+  <div class="band tight">
+    <div class="wrap">
+      <h2>대표 프로젝트</h2>
+      <div class="list">
+        {featured.map((f) => (
+          <a class="row" href={f.href}><span class="yr">{f.kind}</span><div><h3>{f.title}</h3><p>{f.text}</p></div><span class="meta">{f.meta}</span></a>
+        ))}
+      </div>
+      <div class="morelinks"><a href="/work/">나머지 15개도 보기</a></div>
+    </div>
+  </div>
+<script>
+  // 이메일 복사. 메일 앱이 없는 컴퓨터에서도 주소를 가져갈 수 있게 한다
+  document.querySelectorAll<HTMLButtonElement>('button.copy').forEach((b) => {
+    const note = b.nextElementSibling as HTMLElement;
+    b.addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(b.previousElementSibling!.textContent!); ok = true; }
+      catch {
+        // 클립보드 권한이 없는 브라우저에서는 주소 글자를 선택해 예전 방식으로 복사한다
+        const sel = getSelection()!, r = document.createRange();
+        r.selectNodeContents(b.previousElementSibling!);
+        sel.removeAllRanges(); sel.addRange(r);
+        ok = document.execCommand('copy');
+        sel.removeAllRanges();
+      }
+      note.textContent = ok ? '복사했습니다' : '복사하지 못했습니다. 주소를 직접 선택해 주세요';
+      setTimeout(() => (note.textContent = ''), 2500);
+    });
+  });
+</script>
+</Base>
+
+<script>
+  // 다른 해의 팬톤 색 고르기. 색 값은 빌드 때 계산해 버튼에 넣어 두었다(src/lib/pantone.ts).
+  // 고른 해는 이번 방문 동안만 기억하고(sessionStorage), 다른 페이지에서는 Base.astro의 머리 스크립트가 다시 입힌다.
+  // 색 바뀌는 효과는 보류라 바로 바뀐다.
+  const R = document.documentElement;
+  const list = document.getElementById('ptl')!;
+  const buttons = [...list.querySelectorAll<HTMLButtonElement>('button')];
+  const builtYear = R.dataset.ptBuilt!;
+
+  const show = (y: string) => {
+    const b = buttons.find((x) => x.dataset.y === y);
+    if (!b) return;
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('ptsw')!.style.background = b.dataset.sw!;
+    document.getElementById('ptnow')!.textContent = `${y} ${b.dataset.name}`;
+  };
+
+  list.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    const y = b.dataset.y!;
+    const vars: Record<string, string> = JSON.parse(b.dataset.pal!);
+    for (const k in vars) R.style.setProperty('--' + k, vars[k]);
+    R.dataset.ptYear = y;
+    try {
+      if (y === builtYear) sessionStorage.removeItem('pt');
+      else sessionStorage.setItem('pt', JSON.stringify({ year: y, vars }));
+    } catch {}
+    show(y);
+  });
+
+  show(R.dataset.ptYear!);
+</script>

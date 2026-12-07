@@ -1,0 +1,19 @@
+---
+import Page from '../layouts/Page.astro';
+import { now } from '../data/profile';
+// 화면 자리(profile.ts의 placeholder)는 두 프로젝트를 완성해 실제 화면을 넣을 때 되살린다. 빈 상자는 보이지 않게 뺐다
+---
+<Page title="지금 만들고 있는 것" nav="now" back={{ href: '/', label: '홈으로' }}>
+  <div class="two">
+    {now.map((n) => (
+      <div>
+        <h2>{n.title}</h2>
+        <p>{n.text}</p>
+      </div>
+    ))}
+  </div>
+  <div class="next">
+    <a href="/colophon/"><span>이 사이트도 같은 방식으로</span><b>이 사이트를 만든 방법</b></a>
+    <a href="/work/"><span>처음부터 다시</span><b>전체 이력 18개</b></a>
+  </div>
+</Page>

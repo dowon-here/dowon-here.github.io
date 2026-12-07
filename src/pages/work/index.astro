@@ -1,0 +1,89 @@
+---
+import Page from '../../layouts/Page.astro';
+import WorkRow from '../../components/WorkRow.astro';
+import { groups, allItems } from '../../data/work';
+---
+<Page title="전체 이력" nav="work" back={{ href: '/', label: '홈으로' }}>
+  <p class="sub">줄을 누르면 짧은 설명이 열리고, 자세히 표시가 있는 줄은 따로 쓴 페이지로 이어집니다.</p>
+  <!-- 분류 버튼은 스크립트가 켜질 때만 보인다. 스크립트가 없으면 모든 이력이 그대로 보인다 -->
+  <div class="filters" id="filters" role="group" aria-label="분류" hidden>
+    <button type="button" data-f="all" aria-pressed="true">전체 {allItems.length}</button>
+    {groups.map((g) => <button type="button" data-f={g.id} aria-pressed="false">{g.key} {g.items.length}</button>)}
+  </div>
+  <div class="techbar" id="techbar" hidden><span id="techlabel"></span><button type="button" id="techclear">모든 이력 보기</button></div>
+  <div id="worklist">
+    {groups.map((g) => (
+      <div class="grp" id={g.id}>
+        <h2>{g.title}</h2>
+        <div class="gsub">{g.sub}</div>
+        <div class="list">
+          {g.items.map((item) => <WorkRow item={item} />)}
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="sub">자격과 수상: 2026.09 AIVLE Big Project Self-Motivation상(팀), 2025.09 TOEIC Speaking IM3, 2022.06 정보처리기사</p>
+</Page>
+
+<script>
+  // 분류(전체, 실무, 연구, 교육, 개인)와 기술 거르기. 주소로도 들어온다.
+  //   /work/#research   연구만 보기(걸어온 길의 "논문 4편 보기")
+  //   /work/?tech=AWS   그 기술을 쓴 이력만 보기(홈의 기술 칸)
+  //   /work/#w-mctd     그 줄을 펼치고 그 자리로 이동(상세 페이지의 "앞선 연구" 등)
+  const filters = document.getElementById('filters')!;
+  const techbar = document.getElementById('techbar')!;
+  const techlabel = document.getElementById('techlabel')!;
+  const grps = [...document.querySelectorAll<HTMLElement>('#worklist .grp')];
+  const rows = [...document.querySelectorAll<HTMLElement>('#worklist [data-tech]')];
+  let filt = 'all';
+  let tech: string | null = null;
+
+  const render = () => {
+    filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(!tech && b.dataset.f === filt)));
+    rows.forEach((r) => { r.hidden = !!tech && !r.dataset.tech!.split('|').includes(tech); });
+    grps.forEach((g) => {
+      const inCat = filt === 'all' || g.id === filt;
+      g.hidden = !inCat || !g.querySelector('[data-tech]:not([hidden])');
+    });
+    techbar.hidden = !tech;
+    if (tech) techlabel.textContent = `${tech} 사용 이력 ${rows.filter((r) => !r.hidden).length}개`;
+  };
+
+  const fromUrl = () => {
+    const url = new URL(location.href);
+    tech = url.searchParams.get('tech');
+    filt = 'all';
+    const hash = decodeURIComponent(url.hash.slice(1));
+    let target: HTMLElement | null = null;
+    if (grps.some((g) => g.id === hash)) filt = hash;
+    else if (hash.startsWith('w-')) {
+      const d = document.getElementById(hash) as HTMLDetailsElement | null;
+      if (d) { tech = null; d.open = true; target = d; }
+    }
+    render();
+    if (target) target.scrollIntoView();
+    else if (filt !== 'all') {
+      // 분류로 들어오면 분류 버튼이 보이게 맨 위에서 시작한다. 브라우저가 주소의 #으로 먼저 내려가는 경우도 있어 load 뒤에 한 번 더
+      scrollTo(0, 0);
+      if (document.readyState !== 'complete') addEventListener('load', () => scrollTo(0, 0), { once: true });
+    }
+  };
+
+  filters.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    filt = b.dataset.f!;
+    tech = null;
+    history.replaceState(null, '', filt === 'all' ? location.pathname : `${location.pathname}#${filt}`);
+    render();
+  });
+  document.getElementById('techclear')!.addEventListener('click', () => {
+    tech = null;
+    history.replaceState(null, '', location.pathname);
+    render();
+  });
+  addEventListener('hashchange', fromUrl);
+
+  filters.hidden = false;
+  fromUrl();
+</script>
