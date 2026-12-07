@@ -11,7 +11,7 @@ export const elsewhere: { label: string; href: string | null }[] = [
 ];
 export const tagline = 'AI와 일을 나누는 개발자';
 export const intro =
-  '웹개발로 일을 시작했고, 강화학습에 끌려 대학원에서 무선 네트워크를 연구했습니다. 지금은 매일 받아 보는 브리핑 메일처럼, AI와 함께 생활에 필요한 도구를 만들어 쓰고 있습니다.';
+  '웹개발로 일을 시작했고, 강화학습에 끌려 대학원에서 무선 네트워크를 연구했습니다. 지금은 팀 프로젝트와 개인 도구를 AI와 함께 개발하며, 어떤 일을 맡기고 그 결과를 어떻게 검증할지 고민하고 있습니다.';
 
 // 홈 소개 표. 취미 칸에는 홈에서 팬톤 색 고르기가 붙는다.
 export const about: { term: string; text: string }[] = [
