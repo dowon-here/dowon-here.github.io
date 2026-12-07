@@ -5,7 +5,7 @@ export interface Chapter {
   years: string;
   title: string;
   paragraphs: string[];
-  // 앞으로 장의 "지금 궁금한 것"
+  // 앞으로 장의 "지금 고민하는 것"
   questions?: string[];
   link: { href: string; label: string };
 }

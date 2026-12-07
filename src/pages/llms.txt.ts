@@ -27,7 +27,7 @@ export async function GET({ site }: APIContext) {
   L.push('## 걸어온 길', '', `페이지: ${abs('/story/', site)}`, '');
   for (const c of chapters) {
     L.push(`### ${c.years} ${c.title}`, '', ...c.paragraphs.flatMap((p) => [p, '']));
-    if (c.questions) L.push('지금 궁금한 것(앞으로 연구하려는 주제):', ...c.questions.map((q) => `- ${q}`), '');
+    if (c.questions) L.push('지금 고민하는 것(앞으로 연구하려는 주제):', ...c.questions.map((q) => `- ${q}`), '');
   }
 
   L.push('## 대표 프로젝트', '');
