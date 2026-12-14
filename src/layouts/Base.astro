@@ -11,9 +11,11 @@ interface Props {
   title: string;
   description?: string;
   nav?: 'story' | 'work' | 'now' | 'colophon';
+  /** 홈만 쓰는 윗줄(전체 이력, GitHub, 꾸밈 효과)과 표지 화면 */
+  home?: boolean;
 }
 
-const { title, description = '웹개발에서 강화학습 연구를 거쳐 생성형 AI로 이어진 김도원의 포트폴리오', nav } = Astro.props;
+const { title, description = '웹개발에서 강화학습 연구를 거쳐 생성형 AI로 이어진 김도원의 포트폴리오', nav, home = false } = Astro.props;
 const pageTitle = title === '김도원' ? title : `${title} | 김도원`;
 // 링크 미리보기. 카카오톡, 슬랙 등은 이미지 주소가 전체 주소여야 해서 site를 채운 뒤에 제대로 보인다.
 const site = Astro.site;
@@ -70,17 +72,34 @@ const colors = palette(pt);
         }
       } catch (e) {}
     </script>
+    {home && (
+      <script is:inline>
+        // 홈은 표지 화면으로 연다. 주소에 #about 같은 본문 자리가 있으면 본문부터 보인다
+        if (!location.hash || location.hash === '#main') document.documentElement.classList.add('on-cover');
+      </script>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <header class="bar">
-      <a href="/">김도원</a>
-      <nav aria-label="페이지">
-        {links.map((l) => (
-          <a href={l.href} aria-current={nav === l.key ? 'page' : undefined}>{l.label}</a>
-        ))}
-      </nav>
-    </header>
+    {home ? (
+      <header class="bar hb">
+        <a href="/">김도원</a>
+        <nav aria-label="페이지">
+          <a href="/work/">전체 이력</a>
+          <a class="gh" href="https://github.com/dowon-here" target="_blank" rel="noopener">GitHub ↗</a>
+          <span class="fxs" role="group" aria-label="꾸밈 효과"><button type="button" class="fx" data-t="ring" aria-pressed="false" title="표지에서 마우스를 따라 신호 파동이 퍼집니다">신호 파동</button><button type="button" class="fx" data-t="glow" aria-pressed="false" title="본문에서 마우스를 따라 그해 색의 빛이 번집니다">색의 빛</button><button type="button" class="fx" data-t="ph" aria-pressed="false" title="사진 뒤에 그해 색의 아치와 색 견본을 놓습니다">사진 꾸밈</button></span>
+        </nav>
+      </header>
+    ) : (
+      <header class="bar">
+        <a href="/">김도원</a>
+        <nav aria-label="페이지">
+          {links.map((l) => (
+            <a href={l.href} aria-current={nav === l.key ? 'page' : undefined}>{l.label}</a>
+          ))}
+        </nav>
+      </header>
+    )}
     <main id="main">
       <slot />
     </main>

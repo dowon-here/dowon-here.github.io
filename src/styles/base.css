@@ -71,6 +71,7 @@ a.row:hover h3,summary.row:hover h3{text-decoration:underline}
 .grp{margin-bottom:34px}
 .grp h2{font-size:20px;margin:0 0 2px}
 .grp .gsub{font-size:14px;color:var(--sub);margin-bottom:10px}
+.grp .gsub span{display:block}
 details{border-bottom:1px solid var(--line)}
 details summary{list-style:none;cursor:pointer;border-bottom:0}
 details summary::-webkit-details-marker{display:none}

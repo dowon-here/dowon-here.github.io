@@ -1,5 +1,5 @@
 ---
-title: 카드 결제 데이터 가공 자동화의 DB
+title: 고객 맞춤형 데이터 상품 판매 서비스
 head: KT AIVLE 최종 프로젝트, 2026.06–08, 5인 팀 | DB와 데이터 계층 | PostgreSQL, SQLAlchemy, FastAPI | 합성 데이터
 figure: count-compare
 caption: 예시 조합입니다.

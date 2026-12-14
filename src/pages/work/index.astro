@@ -4,7 +4,6 @@ import WorkRow from '../../components/WorkRow.astro';
 import { groups, allItems } from '../../data/work';
 ---
 <Page title="전체 이력" nav="work" back={{ href: '/', label: '홈으로' }}>
-  <p class="sub">줄을 누르면 짧은 설명이 열리고, 자세히 표시가 있는 줄은 따로 쓴 페이지로 이어집니다.</p>
   <!-- 분류 버튼은 스크립트가 켜질 때만 보인다. 스크립트가 없으면 모든 이력이 그대로 보인다 -->
   <div class="filters" id="filters" role="group" aria-label="분류" hidden>
     <button type="button" data-f="all" aria-pressed="true">전체 {allItems.length}</button>
@@ -15,7 +14,7 @@ import { groups, allItems } from '../../data/work';
     {groups.map((g) => (
       <div class="grp" id={g.id}>
         <h2>{g.title}</h2>
-        <div class="gsub">{g.sub}</div>
+        <div class="gsub">{g.sub.map((s) => <span>{s}</span>)}</div>
         <div class="list">
           {g.items.map((item) => <WorkRow item={item} />)}
         </div>

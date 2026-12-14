@@ -1,5 +1,5 @@
 ---
-title: 이미지 변환 과정을 블록으로 잇는 대시보드
+title: 래스터 이미지 분석 대시보드
 head: 정소프트, 2021.09–2022.06(10개월) | 화면, 서버, 연결과 실행 제어 | Python, Django, JavaScript, draw2d, jsTree
 figure: dashboard
 caption: 실제 화면의 배치를 따라 다시 그린 그림입니다. 알고리즘 이름과 고객사 정보는 비공개라 쓰지 않았습니다.

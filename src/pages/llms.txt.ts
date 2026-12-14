@@ -39,7 +39,7 @@ export async function GET({ site }: APIContext) {
 
   L.push('## 전체 이력', '', `페이지: ${abs('/work/', site)}`, '');
   for (const g of groups) {
-    L.push(`### ${g.title}`, '', g.sub, '');
+    L.push(`### ${g.title}`, '', g.sub.join(', '), '');
     for (const it of g.items) {
       const link = it.href ? ` (${abs(it.href, site)})` : '';
       L.push(`- ${it.year} ${it.title}${link}: ${it.oneLine}. 기술: ${it.tech.join(', ')}.${it.summary ? ' ' + it.summary : ''}`);

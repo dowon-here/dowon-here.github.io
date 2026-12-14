@@ -15,7 +15,8 @@ export interface WorkGroup {
   id: string;
   key: string;
   title: string;
-  sub: string;
+  /** 묶음 제목 아래 설명. 한 조각에 한 줄 */
+  sub: string[];
   items: WorkItem[];
 }
 
@@ -24,13 +25,13 @@ export const groups: WorkGroup[] = [
     id: "job",
     key: "실무",
     title: "실무",
-    sub: "정소프트, 웹개발 사원, 2021.09–2022.08",
+    sub: ["정소프트", "웹개발 사원", "2021.09–2022.08"],
     items: [
       {
         id: "dash",
         year: "2021.09–2022.06",
-        title: "이미지 변환 과정을 블록으로 잇는 대시보드",
-        oneLine: "블록처럼 끌어다 잇고 순서대로 실행",
+        title: "래스터 이미지 분석 대시보드",
+        oneLine: "고객사가 만든 분석 알고리즘 여러 개를 작업에 맞는 순서로 실행",
         tech: ["Python", "Django", "JavaScript"],
         href: "/work/dashboard/",
       },
@@ -38,7 +39,7 @@ export const groups: WorkGroup[] = [
         id: "att",
         year: "2021.10–2022.03",
         title: "근태관리의 연장근로 한도 계산",
-        oneLine: "결재 중인 신청도 한도에 넣어 퇴근 처리가 막히던 문제를 고침",
+        oneLine: "결재 중인 연장근로를 한도에서 빠뜨려 퇴근 처리가 막히던 문제를 고침",
         tech: ["Java", "Spring", "JavaScript", "MySQL", "SQL"],
         summary: "승인이 끝난 연장근로만 한도에 넣다 보니, 결재 중인 신청을 두고 추가로 신청하면 한도를 넘을 수 있었습니다. 테스트해 보니 실제로 한도를 넘었고, 그 때문에 주간 한도와 하루 근무시간이 맞지 않아 퇴근 처리가 막혔습니다. 결재 중인 신청도 한도에 넣고, 반려되면 되돌리도록 고쳤습니다.",
       },
@@ -64,13 +65,13 @@ export const groups: WorkGroup[] = [
     id: "research",
     key: "연구",
     title: "연구",
-    sub: "학부 연구와 석사과정, 논문 4편(제1저자 3편)",
+    sub: ["학부 연구와 석사과정", "학술지 논문 2편, 학술대회 발표 2편(제1저자 3편)"],
     items: [
       {
         id: "lora",
         year: "2024.12",
         title: "LoRa 릴레이망의 정보 최신성(AoI) 강화학습",
-        oneLine: "IEEE Access 제1저자",
+        oneLine: "SCIE 국제학술지 제1저자",
         tech: ["Python", "Q-learning"],
         href: "/work/lora/",
       },
@@ -104,13 +105,13 @@ export const groups: WorkGroup[] = [
     id: "edu",
     key: "교육",
     title: "교육과정",
-    sub: "KT AIVLE AI 개발자 과정, 2026.04–2026.08, 프로젝트 7개",
+    sub: ["KT AIVLE AI 개발자 과정", "2026.04–2026.08", "프로젝트 7개"],
     items: [
       {
         id: "final",
         year: "2026.06–08",
-        title: "카드 결제 데이터 가공 자동화의 DB",
-        oneLine: "최종 프로젝트, 5인 팀, DB 담당",
+        title: "고객 맞춤형 데이터 상품 판매 서비스",
+        oneLine: "최종 프로젝트, 5인 팀, 데이터 계층과 민감정보 처리 설계",
         tech: ["Python", "PostgreSQL", "SQLAlchemy", "FastAPI", "SQL", "AWS", "Claude Code"],
         href: "/work/data-layer/",
       },
@@ -168,7 +169,7 @@ export const groups: WorkGroup[] = [
     id: "personal",
     key: "개인",
     title: "개인 프로젝트",
-    sub: "생활과 개발에 쓰려고 AI와 함께 만드는 것",
+    sub: ["생활과 개발에 쓰려고 AI와 함께 만드는 것"],
     items: [
       {
         id: "site",

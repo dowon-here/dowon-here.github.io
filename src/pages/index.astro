@@ -1,146 +1,423 @@
 ---
+// 홈: 표지(이름, 소개, 사진과 점 모양, 걸어온 길)와 본문(기본정보, 대표 프로젝트) 두 화면.
+// 시안 sian/home-v3/index.html v4.0을 옮겼다(2026-12-14). 시안의 안내 상자와 프로젝트 지도는 옮기지 않았다.
+// 문구와 목록은 src/data/profile.ts, 기술 칩은 src/data/work.ts에서 가져오고, 스크립트는 움직임만 붙인다.
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { techCategories, techCount } from '../data/work';
-import { name, tagline, intro, about, route, featured, emailParts, elsewhere } from '../data/profile';
-import photo from '../assets/photo.jpg';
+import { name, introChunks, education, about, route, featured, elsewhere } from '../data/profile';
 import { PANTONE, currentYear, palette, swatch } from '../lib/pantone';
+import photoCut from '../assets/home/photo-cut.png';
+import deck from '../assets/home/deck.jpg';
+import lora from '../assets/home/lora.svg';
+import dash from '../assets/home/dash.jpg';
 
 const pt = currentYear();
-
+const imgs: Record<string, any> = { deck, lora, dash };
+// 색 견본을 누를 때 도는 해: 올해부터 2000년까지 거꾸로
+const YRS = PANTONE.filter((e) => e[0] <= pt[0]).sort((a, b) => b[0] - a[0]).map((e) => ({ y: String(e[0]), name: e[1], sw: swatch(e), pal: palette(e) }));
+const BUILT = String(pt[0]);
+const hobby = about.find((r) => r.term === '취미')!.text;
+const [hobby1, ...hobbyRest] = hobby.split(', ');
+const links = elsewhere.filter((l) => l.href);
 ---
-<Base title={name}>
-  <div class="band">
-    <div class="wrap hero">
+<Base title={name} home>
+  <div class="wash" id="wash" aria-hidden="true"></div>
+  <div class="glow" aria-hidden="true"></div>
+  <i id="accp" hidden style="color:var(--acc)"></i>
+  <section class="cover">
+    <div class="cv-main">
       <div>
-        <h1>{name}</h1>
-        <p class="tag1">{tagline}</p>
-        <p class="intro">{intro}</p>
-        <div class="links">
-          <span class="mail"><a class="em" data-u={emailParts.user} data-d={emailParts.domain}>이메일(스크립트를 켜면 보입니다)</a><button type="button" class="copy" aria-label="이메일 주소 복사">복사</button><span class="sub copied" aria-live="polite"></span></span>
-          {elsewhere.filter((l) => l.href).map((l) => <a href={l.href!}>{l.label}</a>)}
+        <div class="nmw"><h1 class="nm" id="nm">{name}</h1></div>
+        <p class="cv-intro">{introChunks.map((ch) => (<><span class="u">{ch.map((p) => (typeof p === 'string' ? p : <b class="kw" data-k={p[0]}>{p[1]}</b>))}</span>{' '}</>))}</p>
+        <p class="cv-links">{links.map((l, i) => <a class={i === 0 ? 'btn pri' : 'btn'} href={l.href!} target="_blank" rel="noopener">{l.label} ↗</a>)}</p>
+      </div>
+      <div class="stage" id="stage"><div class="deco" id="deco" aria-hidden="true"></div><div class="phd" aria-hidden="true"><i class="dots"></i><i class="a1"></i><i class="a2"></i></div><Image class="pho cut" src={photoCut} alt="김도원 증명사진" widths={[248, 497]} sizes="(max-width: 860px) 130px, 248px" loading="eager" /><div class="phc" aria-hidden="true"><span class="chip"><i></i><b class="yn">{pt[0]}</b><span class="nn">{pt[1]}</span></span></div><div class="nodes" id="nodes"></div></div>
+    </div>
+    <div class="cv-foot"><div class="cv-rw"><ol class="cv-route" id="cvRoute" aria-label="걸어온 길">{route.map((r) => <li tabindex="0" data-href={r.href}><b>{r.title}</b><span>{r.got}</span></li>)}</ol><div class="ruler" id="ruler" aria-hidden="true"></div></div></div>
+    <a class="down" href="#about">아래로 ↓</a>
+    <canvas class="fly" id="fly" aria-hidden="true"></canvas>
+  </section>
+  <div class="bodyv" id="bodyv">
+    <section class="band" id="about"><h2>기본정보</h2>
+      <div class="abw">
+        <dl class="about">
+          {about.map((row) => (
+            <>
+              <dt>{row.term}</dt>
+              {row.term === '학력' ? (
+                <dd class="ed">{education.map((e) => <><span>{e.years}</span><span>{e.text}</span></>)}</dd>
+              ) : row.term === '취미' ? (
+                <dd>{hobby1}<button type="button" class="sw" id="swBtn" title="누르면 다른 해의 팬톤 색으로 바뀝니다" aria-label={`다른 해의 팬톤 색으로 바꾸기, 지금 ${pt[0]} ${pt[1]}`}><i></i><span class="yn">{pt[0]}</span> <span class="nn">{pt[1]}</span><span class="swr" aria-hidden="true">↻</span></button>{hobbyRest.length > 0 && `, ${hobbyRest.join(', ')}`}</dd>
+              ) : (
+                <dd>{row.text}</dd>
+              )}
+            </>
+          ))}
+        </dl>
+        <div class="tech"><dl class="about tl" id="tech">
+          {techCategories.map(([cat, techs]) => (
+            <><dt>{cat}</dt><dd>{techs.map((t) => <a class="tc" href={`/work/?tech=${encodeURIComponent(t)}`}>{t}<small>{techCount(t)}</small></a>)}</dd></>
+          ))}
+        </dl></div>
+      </div>
+    </section>
+    <section class="band" id="work"><h2>대표 프로젝트</h2>
+      <div class="feat">
+        <ul class="plist" id="plist">
+          {featured.map((f, i) => (
+            <li><a href={f.href} data-i={i} data-cap={f.cap} class={i ? '' : 'on'}><h3>{f.title}</h3><span class="tags">{f.tags.map((t) => <span>#{t}</span>)}</span><Image class="mimg" src={imgs[f.img]} alt="" widths={[600, 1200]} sizes="100vw" /></a></li>
+          ))}
+        </ul>
+        <div class="view" id="view" aria-hidden="true">
+          {featured.map((f, i) => <Image src={imgs[f.img]} alt="" class={i ? '' : 'on'} widths={[600, 1200]} sizes="40vw" />)}
+          <span class="cap" id="cap">{featured[0].cap}</span><span class="vgo">자세히 보기 <i>→</i></span>
         </div>
       </div>
-      <div class="photo"><Image src={photo} alt="김도원 증명사진" widths={[168, 336]} sizes="168px" loading="eager" /></div>
-    </div>
+      <a class="more" href="/work/">전체 이력 보기</a>
+    </section>
   </div>
-
-  <div class="band tight">
-    <div class="wrap">
-      <dl class="about">
-        {about.map((row) => (
-          <>
-            <dt>{row.term}</dt>
-            {row.term === '취미' ? (
-              <dd>{row.text}
-                <details class="ptx">
-                  <summary><i id="ptsw" style={`background:${swatch(pt)}`}></i><span id="ptnow">{pt[0]} {pt[1]}</span></summary>
-                  <div class="ptl" id="ptl">
-                    {PANTONE.map((e) => (
-                      <button type="button" data-y={e[0]} data-name={e[1]} data-sw={swatch(e)} data-pal={JSON.stringify(palette(e))} aria-pressed={String(e[0] === pt[0])} aria-label={`${e[0]} ${e[1]}`} title={`${e[0]} ${e[1]} (${e[2]})`}>
-                        <b style={`background:${swatch(e)}`}></b>{e[0]}
-                      </button>
-                    ))}
-                  </div>
-                  <p class="ptnote">이 사이트는 그해의 팬톤 올해의 색으로 칠합니다. 다른 해를 누르면 바뀝니다.</p>
-                </details>
-              </dd>
-            ) : (
-              <dd>{row.text}</dd>
-            )}
-          </>
-        ))}
-      </dl>
-      <dl class="about" style="margin-top:22px">
-        {techCategories.map(([cat, techs]) => (
-          <>
-            <dt>{cat}</dt>
-            <dd class="chips">
-              {techs.map((t) => (
-                <a href={`/work/?tech=${encodeURIComponent(t)}`}>{t}<small>{techCount(t)}</small></a>
-              ))}
-            </dd>
-          </>
-        ))}
-      </dl>
-    </div>
-  </div>
-
-  <div class="band tight">
-    <div class="wrap">
-      <h2>걸어온 길</h2>
-      <ol class="route">
-        {route.map((r) => (
-          <li><a href={r.href}><h3>{r.title}</h3><span class="got">{r.got}</span><p>{r.text}</p></a></li>
-        ))}
-      </ol>
-      <div class="morelinks"><a href="/story/">이야기 전체 읽기</a><a href="/work/">전체 이력 18개 보기</a></div>
-    </div>
-  </div>
-
-  <div class="band tight">
-    <div class="wrap">
-      <h2>대표 프로젝트</h2>
-      <div class="list">
-        {featured.map((f) => (
-          <a class="row" href={f.href}><span class="yr">{f.kind}</span><div><h3>{f.title}</h3><p>{f.text}</p></div><span class="meta">{f.meta}</span></a>
-        ))}
-      </div>
-      <div class="morelinks"><a href="/work/">나머지 15개도 보기</a></div>
-    </div>
-  </div>
-<script>
-  // 이메일 복사. 메일 앱이 없는 컴퓨터에서도 주소를 가져갈 수 있게 한다
-  document.querySelectorAll<HTMLButtonElement>('button.copy').forEach((b) => {
-    const note = b.nextElementSibling as HTMLElement;
-    b.addEventListener('click', async () => {
-      let ok = false;
-      try { await navigator.clipboard.writeText(b.previousElementSibling!.textContent!); ok = true; }
-      catch {
-        // 클립보드 권한이 없는 브라우저에서는 주소 글자를 선택해 예전 방식으로 복사한다
-        const sel = getSelection()!, r = document.createRange();
-        r.selectNodeContents(b.previousElementSibling!);
-        sel.removeAllRanges(); sel.addRange(r);
-        ok = document.execCommand('copy');
-        sel.removeAllRanges();
-      }
-      note.textContent = ok ? '복사했습니다' : '복사하지 못했습니다. 주소를 직접 선택해 주세요';
-      setTimeout(() => (note.textContent = ''), 2500);
-    });
-  });
-</script>
 </Base>
 
-<script>
-  // 다른 해의 팬톤 색 고르기. 색 값은 빌드 때 계산해 버튼에 넣어 두었다(src/lib/pantone.ts).
-  // 고른 해는 이번 방문 동안만 기억하고(sessionStorage), 다른 페이지에서는 Base.astro의 머리 스크립트가 다시 입힌다.
-  // 색 바뀌는 효과는 보류라 바로 바뀐다.
-  const R = document.documentElement;
-  const list = document.getElementById('ptl')!;
-  const buttons = [...list.querySelectorAll<HTMLButtonElement>('button')];
-  const builtYear = R.dataset.ptBuilt!;
+<style is:global>
+/* 마우스 효과 */
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(520px circle at var(--x,50%) var(--y,40%),color-mix(in oklab,var(--acc) 26%,transparent),transparent 62%)}
+.fx-glow.moved .glow{opacity:1}
+.wash{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0}
+.ring{position:fixed;z-index:-1;pointer-events:none;width:16px;height:16px;margin:-8px 0 0 -8px;border:1.5px solid var(--acc);border-radius:50%}
+.bar.hb{position:fixed;top:0;left:0;right:0;z-index:10;background:color-mix(in oklab,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;padding:16px max(4vw,16px);font-size:14.5px}
+.bar.hb>a{font-family:var(--fname);font-weight:400;font-size:20px}
+.bar.hb nav{display:flex;gap:18px;align-items:center}.bar.hb nav a{text-decoration:none}
+.bar.hb .gh{background:var(--ink);color:var(--bg);padding:4px 12px;font-weight:700}.bar.hb .gh:hover{background:var(--acc)}
+.fxs{display:flex;gap:6px;margin-left:6px;padding-left:16px;border-left:1px solid var(--line)}
+.fx{font:13.5px var(--fb);color:var(--sub);background:none;border:1px solid var(--line);padding:3px 10px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.fx::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid currentColor;margin-right:6px;vertical-align:1px}
+.fx[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}.fx[aria-pressed="true"]::before{background:var(--acc);border-color:var(--acc)}
+@media(hover:none){.fx[data-t=ring],.fx[data-t=glow]{display:none}.fxs{margin-left:0;padding-left:12px}}
+/* 표지 */
+.cover{min-height:100svh;display:grid;grid-template-rows:auto auto 1fr;padding:76px max(4vw,16px) 28px;position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;transition:opacity .7s .25s,transform .9s .25s cubic-bezier(.2,.7,.2,1)}
+/* 표지와 본문은 다른 화면: 표지에서 내리면 표지가 위로 빠지며 사라지고 본문이 아래에서 떠오른다. 본문 맨 위에서 올리면 되돌아온다 */
+html.on-cover{overflow:hidden}
+html:not(.on-cover) .cover{opacity:0;transform:translateY(-14vh);visibility:hidden;pointer-events:none;transition:opacity .55s,transform .75s cubic-bezier(.7,0,.3,1),visibility 0s .75s}
+.bodyv{padding-top:56px;transition:opacity .8s .3s,transform 1s .3s cubic-bezier(.2,.7,.2,1)}
+html.on-cover .bodyv{opacity:0;transform:translateY(10vh);visibility:hidden;pointer-events:none;transition:opacity .5s,transform .6s cubic-bezier(.7,0,.3,1),visibility 0s .6s}
+html.on-cover .glow{opacity:0!important}
+.bar.hb>a{cursor:pointer}
+.cv-main{align-self:start;margin-top:max(2vh,8px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4vw;align-items:center}
+.cv-main>*{transition:opacity .35s}.rt-on .cv-main>*{opacity:.14}.rt-on.rt-m .cv-main>.stage{opacity:1}
+/* 걸어온 길 가지: 칸의 점에서 곡선이 그어지고 그림이 차례로 솟는다 */
+.cv-route li>.br{position:absolute;left:0;top:0;width:0;height:0;opacity:1;transform:none;pointer-events:none;z-index:2}
+.brl{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.brl path{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .4s cubic-bezier(.3,.7,.3,1)}
+.cv-route li.on .brl path{stroke-dashoffset:0}
+.bn{position:absolute;width:42px;height:42px;padding:8px;border-radius:50%;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.3,1.5,.5,1);transition-delay:0s;cursor:default}
+.bn svg{display:block;width:100%}.bn.fe{border:2px solid var(--acc);cursor:pointer}
+.bn em{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font:13px/1.3 var(--fb);font-style:normal;color:var(--ink)}
+.bn em i{font-style:normal;font-size:11px;color:var(--bg);background:var(--acc);padding:0 5px;margin-right:4px}
+.cv-route li.on .bn{opacity:1;transform:none;transition-delay:var(--d);pointer-events:auto}
+/* 표지 오른쪽 무대: 가운데 증명사진. 선은 사진 뒤(deco), 그림과 글은 사진 앞(nodes) */
+.stage{position:relative;justify-self:center;width:min(100%,clamp(300px,46vw,900px),calc(100svh - 400px));aspect-ratio:1;user-select:none;-webkit-user-select:none}
+.stage .pho{position:absolute;left:50%;top:50%;width:40%;transform:translate(-50%,-50%);z-index:2;aspect-ratio:497/640;object-fit:cover;border:1px solid var(--line);transition:left .5s,top .5s}
+.deco{position:absolute;inset:0;z-index:1;transition:opacity .8s}.deco.pre{opacity:0}.nodes{position:absolute;inset:0;z-index:3;pointer-events:none}
+.stage.off .pho{left:23%;top:47%}
+.stage .pho.cut{border:0;background:none;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+/* 사진 꾸밈(효과 버튼): 사진 뒤에 그해 색 아치가 아래에서 차오르고, 비켜 선 선 아치와 색 견본 카드가 뒤따른다. 해를 바꾸면 함께 바뀐다 */
+.stage .phd,.stage .phc{position:absolute;left:50%;top:50%;width:40%;aspect-ratio:497/640;transform:translate(-50%,-50%);pointer-events:none;transition:left .5s,top .5s}
+.stage .phd{z-index:1}.stage .phc{z-index:2}.stage.off .phd,.stage.off .phc{left:23%;top:47%}
+.phd .a1{position:absolute;left:-10%;right:-10%;top:-6%;bottom:0;border-radius:999px 999px 0 0;background:linear-gradient(165deg,color-mix(in oklab,var(--acc) 48%,var(--bg)),color-mix(in oklab,var(--acc) 12%,var(--bg)) 85%);-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.phd .a2{position:absolute;left:-17%;right:-3%;top:-12%;bottom:8%;border:1.5px solid var(--acc);border-bottom:0;border-radius:999px 999px 0 0;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent);opacity:0;transform:translate(14px,-10px);transition:opacity .6s .35s,transform .8s .35s cubic-bezier(.2,.8,.2,1)}
+.phd .dots{position:absolute;left:-22%;top:4%;width:30%;aspect-ratio:1;background-image:radial-gradient(var(--acc) 1.3px,transparent 1.6px);background-size:11px 11px;opacity:0;transition:opacity .6s .5s}
+.phc .chip{position:absolute;right:-28%;bottom:14%;width:42%;white-space:nowrap;background:#fff;padding:6px 6px 7px;box-shadow:0 8px 20px rgb(0 0 0/.13);font:10.5px/1.3 var(--fb);color:#171612;opacity:0;transform:translateY(16px) rotate(0deg);transition:opacity .5s .55s,transform .7s .55s cubic-bezier(.3,1.4,.5,1)}
+.phc .chip i{display:block;aspect-ratio:1.25;background:var(--sw,#f0eee9);border:1px solid rgb(0 0 0/.08);margin-bottom:5px}.phc .chip b{display:block;font-size:11.5px}
+.phc .chip{min-width:88px}
+@media(max-width:700px){.phc .chip{right:auto;left:-34%;bottom:-14%;min-width:72px;font-size:9.5px}.phc .chip b{font-size:10.5px}.fx-ph .phc .chip{transform:rotate(-5deg)!important}}
+.fx-ph .phd .a1{transform:none}.fx-ph .phd .a2{opacity:1;transform:none}.fx-ph .phd .dots{opacity:.55}.fx-ph .phc .chip{opacity:1;transform:rotate(5deg)}
+.mcv{position:absolute;inset:0;width:100%;height:100%}
+.mcap{position:absolute;left:57%;top:60%;max-width:42%;pointer-events:auto}
+.mk{display:block;font-size:12.5px;color:var(--sub)}.mt{display:block;min-height:1.35em;font:700 clamp(15px,1.3vw,19px)/1.35 var(--fh)}
+.ticks{display:flex;gap:3px;margin-top:8px;height:22px;align-items:flex-end}
+.ticks button{background:none;border:0;padding:3px;height:22px;display:flex;align-items:flex-end;cursor:pointer}
+.ticks i{display:block;width:1.5px;height:6px;background:var(--sub);transition:height .3s}.ticks button:hover i{height:11px}.ticks button.on i{height:16px;background:var(--ink)}
+/* 소개 글은 이름 아래, 표지 아랫줄은 걸어온 길. 지금 점 뒤의 선은 실선으로 조금 가다 점선이 되며 짧아지고 옅어진다 */
+.cv-intro{margin:1.8vw 0 0;max-width:24em;font-size:clamp(18px,1.75vw,27px);line-height:1.65;text-wrap:pretty}.cv-intro .u{white-space:nowrap}
+.kw{font-weight:700;cursor:default;transition:color .25s}.kw.on{color:var(--acc)}
+.cv-links{display:flex;flex-wrap:wrap;gap:10px;margin:2vw 0 0}
+.btn{display:inline-block;border:1.5px solid var(--ink);padding:9px 20px;text-decoration:none;font-size:clamp(15px,1.1vw,17px);transition:background .2s,color .2s}
+.btn:hover,.btn:focus-visible{background:var(--ink);color:var(--bg)}.btn.pri{background:var(--ink);color:var(--bg)}.btn[aria-disabled]{border-style:dashed;color:var(--sub);cursor:default}.btn[aria-disabled]:hover{background:none;color:var(--sub)}.btn.pri:hover{background:var(--acc);border-color:var(--acc)}
+.rt-on.kw-on .cv-main>:first-child{opacity:1}
+.cv-rw{position:relative}
+.cv-route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;position:relative}
+.cv-route::before{content:"";position:absolute;left:7px;right:calc((100% - 54px)/4 - 7px);top:6px;height:1.5px;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.65,0,.35,1)}
+.cv-route li{position:relative;padding-top:32px;font-size:15.5px;color:var(--sub);outline-offset:4px}
+.cv-route li::before{content:"";position:absolute;left:0;top:0;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);background:var(--bg);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1),background .25s;z-index:1}
+.cv-route li:last-child::before{background:var(--acc)}
+.cv-route li:last-child::after{content:"";position:absolute;left:0;top:0;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--acc);opacity:0}
+.cv-route li>*{display:block;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s,color .25s}
+.cv-route b{font:700 21px/1.3 var(--fh);color:var(--ink)}
+.cv-route li.on b{color:var(--acc)}.cv-route li.on:not(:last-child)::before{background:var(--ink)}
+.cv-route::after{content:"";position:absolute;left:calc(100% - (100% - 54px)/4 + 7px);right:-3vw;top:6px;height:1.5px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 2' preserveAspectRatio='none'%3E%3Crect x='0' y='0' width='36' height='2'/%3E%3Crect x='36.0' y='0' width='11.0' height='2'/%3E%3Crect x='49.6' y='0' width='8.8' height='2'/%3E%3Crect x='61.6' y='0' width='7.0' height='2'/%3E%3Crect x='72.5' y='0' width='5.6' height='2'/%3E%3Crect x='82.8' y='0' width='4.5' height='2'/%3E%3Crect x='93.1' y='0' width='3.6' height='2'/%3E%3Crect x='103.7' y='0' width='2.9' height='2'/%3E%3Crect x='115.2' y='0' width='2.3' height='2'/%3E%3Crect x='128.0' y='0' width='2.2' height='2'/%3E%3Crect x='142.9' y='0' width='2.2' height='2'/%3E%3Crect x='160.7' y='0' width='2.2' height='2'/%3E%3Crect x='181.9' y='0' width='2.2' height='2'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(90deg,#000 30%,transparent 96%);-webkit-mask-composite:source-in;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 2' preserveAspectRatio='none'%3E%3Crect x='0' y='0' width='36' height='2'/%3E%3Crect x='36.0' y='0' width='11.0' height='2'/%3E%3Crect x='49.6' y='0' width='8.8' height='2'/%3E%3Crect x='61.6' y='0' width='7.0' height='2'/%3E%3Crect x='72.5' y='0' width='5.6' height='2'/%3E%3Crect x='82.8' y='0' width='4.5' height='2'/%3E%3Crect x='93.1' y='0' width='3.6' height='2'/%3E%3Crect x='103.7' y='0' width='2.9' height='2'/%3E%3Crect x='115.2' y='0' width='2.3' height='2'/%3E%3Crect x='128.0' y='0' width='2.2' height='2'/%3E%3Crect x='142.9' y='0' width='2.2' height='2'/%3E%3Crect x='160.7' y='0' width='2.2' height='2'/%3E%3Crect x='181.9' y='0' width='2.2' height='2'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(90deg,#000 30%,transparent 96%);mask-composite:intersect;transform-origin:left;transform:scaleX(0);transition:transform .9s 1.1s cubic-bezier(.65,0,.35,1)}
+.ready .cv-route::after{transform:scaleX(1)}
+.ready .cv-route::before{transform:scaleX(1)}.ready .cv-route li::before{transform:scale(1)}.ready .cv-route li>*{opacity:1;transform:none}
+.ready .cv-route li:last-child::after{animation:breathe 2.8s 2s ease-out infinite}
+@keyframes breathe{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+.cv-route li:nth-child(1)::before,.cv-route li:nth-child(1)>*{transition-delay:.15s}
+.cv-route li:nth-child(2)::before,.cv-route li:nth-child(2)>*{transition-delay:.45s}
+.cv-route li:nth-child(3)::before,.cv-route li:nth-child(3)>*{transition-delay:.75s}
+.cv-route li:nth-child(4)::before,.cv-route li:nth-child(4)>*{transition-delay:1.05s}
+.cv-route li.on>*,.cv-route li.on::before{transition-delay:0s}
+.ruler{position:absolute;left:0;right:calc(((100% - 54px)/4 - 7px)*.82 - .54vw);top:7px;display:flex;justify-content:space-between;pointer-events:none;opacity:0;transition:opacity .6s 1.2s}
+.ready .ruler{opacity:1}.ruler i{width:1px;height:4px;background:var(--sub);transition:height .4s cubic-bezier(.2,.7,.3,1),opacity .4s}
+.fly{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.nmw{position:relative;display:inline-block}
+.nm{line-height:1;display:inline-block}
+.nm.hide{color:transparent}
+.nm{font-family:var(--fname);font-weight:400;font-size:clamp(56px,10.5vw,168px);letter-spacing:-.01em;margin:0}
+.cv-foot{margin-top:clamp(24px,4.5vh,52px)}
+.cover>.down{align-self:end;justify-self:end}
+.down{font-size:14px;color:var(--sub);text-decoration:none;white-space:nowrap}
+/* 본문 */
+.bodyv .band{padding:72px max(4vw,16px);border-top:1.5px solid var(--ink);scroll-margin-top:56px}
+.bodyv .band h2{font:700 21px/1.3 var(--fb);margin:0 0 30px;color:var(--sub)}
+.abw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 5vw;align-items:start}
+.abw .about{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px 20px;margin:0;font-size:18px}
+.abw .about.tl{grid-template-columns:7em minmax(0,1fr);gap:8px 16px}.abw .about.tl dd{display:flex;flex-wrap:wrap;gap:6px}
+.tc{display:inline-flex;align-items:baseline;gap:5px;border:1px solid var(--line);padding:2px 10px;font-size:15.5px;text-decoration:none;transition:border-color .2s,background .2s}
+.tc small{font-size:12px;color:var(--sub)}.tc:hover,.tc:focus-visible{border-color:var(--ink);background:var(--box)}
+.abw .about dt{font-weight:700}.abw .about dd{margin:0}
+.ed{display:grid;grid-template-columns:7.4em 1fr;gap:2px 10px}.ed span:nth-child(odd){color:var(--sub)}
+.sw{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:1px 10px 1px 3px;margin:0 2px 0 8px;font:15px/1.6 var(--fb);color:inherit;background:none;vertical-align:middle;cursor:pointer;transition:border-color .2s,background .2s}
+.sw:hover,.sw:focus-visible{border-color:var(--ink);background:var(--box)}.swr{color:var(--sub);font-size:13px;transition:transform .5s}.sw:hover .swr{transform:rotate(180deg)}
+.sw i{width:18px;height:18px;border:1px solid var(--ink);background:var(--sw,#f0eee9)}
+/* 대표 프로젝트: 왼쪽 이름, 오른쪽 그림 하나 */
+.feat{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:4vw;align-items:start}
+.plist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.plist a{display:block;text-decoration:none;padding:22px 0;border-bottom:1px solid var(--line);position:relative}
+.tags{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:10px;font-size:15.5px;color:var(--sub);transition:color .25s}
+@media(min-width:861px){.plist h3{white-space:nowrap}}
+.plist h3{font:700 clamp(22px,2.5vw,34px)/1.25 var(--fh);margin:4px 0 0;transition:color .25s,transform .3s cubic-bezier(.2,.7,.2,1)}
+.plist .tags{padding-left:26px}
+.plist p{margin:8px 0 0;font-size:17px;color:var(--sub);transition:opacity .25s}
+.plist:hover a:not(.on) h3,.plist.k-on a:not(.on) h3{color:var(--line)}
+.plist:hover a:not(.on) .tags,.plist.k-on a:not(.on) .tags{color:var(--line)}
+.plist .mimg{display:none}
+.view{position:sticky;top:90px;aspect-ratio:16/9.5;border:1.5px solid var(--ink);background:var(--bg);overflow:hidden}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;clip-path:inset(0 0 0 100%);transition:clip-path .6s cubic-bezier(.16,1,.3,1)}
+.view img.on{clip-path:inset(0 0 0 0)}
+.view .cap{position:absolute;left:0;bottom:0;background:var(--ink);color:var(--bg);font-size:13px;padding:4px 10px;z-index:2}
+.more{display:inline-block;margin-top:22px;font-size:15px}
+/* 자세히 보기: 목록에 올리면 오른쪽 그림의 아래 모서리에 나타나고 제목이 살짝 밀린다. 글은 가리지 않는다 */
+.view .vgo{position:absolute;right:0;bottom:0;z-index:2;background:var(--bg);color:var(--ink);border:solid var(--ink);border-width:1.5px 0 0 1.5px;font-size:14px;padding:4px 12px;opacity:0;transform:translateX(10px);transition:opacity .25s,transform .3s cubic-bezier(.2,.7,.2,1)}
+.view .vgo i{font-style:normal;display:inline-block;transition:transform .3s .1s}
+.go-edge .plist:hover~.view .vgo,.go-edge .plist.k-on~.view .vgo{opacity:1;transform:none}.go-edge .plist:hover~.view .vgo i{transform:translateX(3px)}
+.plist h3{will-change:transform}.go-edge .plist a:hover h3,.go-edge .plist a:focus-visible h3{transform:translateX(6px)}
+@media(min-width:701px){.cv-route li{padding:0 0 30px}.cv-route li::before,.cv-route li:last-child::after{top:auto;bottom:0}
+ .cv-route::before,.cv-route::after{top:auto;bottom:6px}.ruler{top:calc(100% - 6px)}.cv-route li>.br{top:auto;bottom:14px}}
+@media(hover:none),(max-width:860px){
+ .cv-main{grid-template-columns:1fr}.stage{width:min(72vw,320px);margin:0 auto}
+ .feat{grid-template-columns:1fr}.view{display:none}
+ .plist p{max-height:none;opacity:1}.plist h3{color:var(--ink)!important}
+ .plist .mimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:0 0;border:1px solid var(--line);margin-top:12px}
+ .plist a::after{content:"→";position:absolute;right:0;top:22px;font-size:20px}.plist h3{padding-right:30px}.plist .tags{padding-left:16px}}
+@media(hover:none),(max-width:700px){.cv-route li>.br{display:none}}
+@media(max-width:700px){.cv-route{grid-template-columns:1fr 1fr;row-gap:16px}.cv-route::before,.cv-route::after,.ruler{display:none}.abw{grid-template-columns:1fr}.abw .about,.abw .about.tl{grid-template-columns:1fr;gap:2px}.abw .about dd{margin-bottom:10px}.cv-foot{grid-template-columns:1fr}.bar.hb nav{gap:14px;font-size:14.5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.view img,.plist h3,.view .vgo{transition:none}.cv-route::before,.cv-route li::before,.cv-route li>*,.ruler,.ruler i{transition:none}.cv-route li:last-child::after{animation:none!important}.brl path,.bn,.cv-main>*{transition:none!important}.cover,.bodyv{transition:none!important}}
+/* 사이트에 옮기며 더한 것: 공통 스타일(base.css, theme.css)과 겹치는 부분 맞추기 */
+html{background:var(--bg)}body{background:transparent}
+.cover,.bodyv{font:17px/1.6 var(--fb)}
+.bar.hb{border:0;flex-wrap:nowrap}.bar.hb>a{flex-shrink:0;white-space:nowrap}.bar.hb nav{flex-wrap:nowrap;white-space:nowrap}
+@media(max-width:700px){.bar.hb .gh{display:none}} /* 폰은 한 줄에 다 들어가지 않아 GitHub를 표지 단추와 바닥글에만 둔다 */
+.bar.hb nav a{color:var(--ink);font-weight:400}.bar.hb .gh{color:var(--bg);font-weight:700}
+.abw .about{border-top:0;padding-top:0}.abw .about dt,.abw .about dd{font-size:inherit}
+.fx,.bn,.sw,.ticks button{min-height:0}
+.view .cap{margin:0}
+.stage .pho,.plist .mimg{height:auto} /* Astro 이미지의 height 속성이 비율을 덮지 않게 */
+.cv-links:empty{display:none}
+html.on-cover footer{visibility:hidden}
 
-  const show = (y: string) => {
-    const b = buttons.find((x) => x.dataset.y === y);
-    if (!b) return;
-    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.getElementById('ptsw')!.style.background = b.dataset.sw!;
-    document.getElementById('ptnow')!.textContent = `${y} ${b.dataset.name}`;
-  };
+</style>
 
-  list.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('button');
-    if (!b) return;
-    const y = b.dataset.y!;
-    const vars: Record<string, string> = JSON.parse(b.dataset.pal!);
-    for (const k in vars) R.style.setProperty('--' + k, vars[k]);
-    R.dataset.ptYear = y;
-    try {
-      if (y === builtYear) sessionStorage.removeItem('pt');
-      else sessionStorage.setItem('pt', JSON.stringify({ year: y, vars }));
-    } catch {}
-    show(y);
-  });
+<script is:inline define:vars={{ YRS, BUILT }}>
+let acMode='key'; // 점 색: rand 여덟에 하나꼴 무작위, key 그림의 핵심 부분만 그해 색
+{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=document.documentElement,coverEl=document.querySelector('.cover');
+const ease=t=>t<=0?0:t>=1?1:1-Math.pow(2,-10*t),sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const gn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)*1.7};
+// 1. 표지 오른쪽과 프로젝트 지도. 연결망과 점 모양을 함께 쓰는 두 방식
+//  1번(바뀔 때만 점): 표지는 연결망. 들어올 때 이름이 된 점이 오른쪽으로 흘러가 그림이 되고, 걸어온 길 칸에 올리면 점이 그 시기 그림으로 잠깐 흐른다
+//  2번(자리 나누기): 표지는 점 모양. 연결망은 대표 프로젝트 아래 프로젝트 지도로 내려가 시기 순으로 펼쳐진다
+//  k는 걸어온 길의 칸(0 웹개발 실무, 1 강화학습 연구, 2 AI 에이전트 교육과정, 3 지금 개인)
+const deco=document.getElementById('deco'),nodesL=document.getElementById('nodes'),stage=document.getElementById('stage');
+const accp=document.getElementById('accp'); // 포인트 색은 light-dark()라 캔버스에 그대로 못 써서, 이 요소에서 계산된 색을 읽는다
+const ic=b=>`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const ORB=[
+ {t:'래스터 분석 대시보드',k:0,y:'실무 2021–2022',s:ic('<rect x="3" y="20" width="22" height="22" rx="2"/><path d="M5 38l6-7 4 4 3-3 5 6"/><circle cx="18" cy="26.5" r="2.4"/><path d="M28.5 31h7M32.5 27.5l3.5 3.5-3.5 3.5"/><g data-k="1"><rect x="39" y="20" width="22" height="22" rx="2"/><path d="M41 38l6-7 4 4 3-3 5 6"/><circle cx="54" cy="26.5" r="2.4"/></g>')},
+ {t:'LoRa 릴레이망 강화학습',k:1,y:'연구 2024',s:ic('<path d="M25 58L32 28L39 58M27.6 47h8.8M29.6 38h4.8"/><circle cx="32" cy="22" r="3.5"/><g data-k="1"><path d="M41 14a11 11 0 0 1 0 16M46 9a18 18 0 0 1 0 26M23 14a11 11 0 0 0 0 16M18 9a18 18 0 0 0 0 26"/></g>')},
+ {t:'데이터 상품 파이프라인',k:2,y:'교육과정 2026',s:ic('<ellipse cx="32" cy="14" rx="19" ry="6"/><path d="M13 14v36c0 3.3 8.5 6 19 6s19-2.7 19-6V14"/><g data-k="1"><path d="M13 26c0 3.3 8.5 6 19 6s19-2.7 19-6M13 38c0 3.3 8.5 6 19 6s19-2.7 19-6"/></g>')},
+ {t:'DQN 기반 접속 제어',k:1,y:'연구 2024',s:ic('<path d="M16.3 15.7L27.7 20.3M14.7 17.7L29.3 38.3M16.1 29.9L27.9 24.1M16.1 34.1L27.9 39.9M14.7 46.3L29.3 25.7M16.3 48.3L27.7 43.7M36.1 24.1L47.9 29.9M36.1 39.9L47.9 34.1" stroke-width="1.5"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="32" r="4"/><circle cx="12" cy="50" r="4"/><circle cx="32" cy="22" r="4"/><circle cx="32" cy="42" r="4"/><g data-k="1"><circle cx="52" cy="32" r="4.6"/></g>')},
+ {t:'ERP 결재선 저장',k:0,y:'실무 2022',s:ic('<path d="M14 6h25l11 11v41H14z"/><path d="M39 6v11h11"/><path d="M20 26h22M20 34h14" stroke-width="1.6"/><g data-k="1"><circle cx="40" cy="46" r="8"/><path d="M36 46l3 3 5-5.5"/></g>')},
+ {t:'아침 브리핑 메일',k:3,y:'개인 2026',s:ic('<rect x="6" y="24" width="52" height="34" rx="3"/><path d="M6 27l26 18 26-18"/><g data-k="1"><path d="M24 18a8 8 0 0 1 16 0M32 4v4M21 8.5l2.8 2.8M43 8.5l-2.8 2.8"/></g>')},
+ {t:'리뷰 감성 분석 에이전트',k:2,y:'교육과정 2026',s:ic('<path d="M8 8h48a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H26l-12 11V44H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><g data-k="1"><circle cx="24" cy="21" r="1.8" fill="currentColor"/><circle cx="40" cy="21" r="1.8" fill="currentColor"/><path d="M22 29c5 6 15 6 20 0"/></g>')},
+ {t:'도서 관리 AWS 배포',k:2,y:'교육과정 2026',s:ic('<path d="M18 44h29a10 10 0 0 0 1.5-19.9A14 14 0 0 0 21.5 21 11.5 11.5 0 0 0 18 44z"/><g data-k="1"><path d="M32 58V31M24.5 38.5L32 31l7.5 7.5"/></g>')},
+ {t:'ARIMA 배터리 수명 예측',k:1,y:'연구 2023',s:ic('<rect x="5" y="19" width="48" height="26" rx="3"/><path d="M53 27h5v10h-5"/><path d="M10 26l7 2.5 7 1.5 7 4" stroke-width="2"/><g data-k="1"><path d="M31 34l6 3 8 3.5" stroke-width="2" stroke-dasharray="1.5 2.5"/></g>')}];
+let focusK=null;const apis=new Set();
+const ptr={x:-1e4,y:-1e4,in:false};
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top;ptr.in=true});
+stage.addEventListener('pointerleave',()=>{ptr.in=false;ptr.x=ptr.y=-1e4});
+// 그림을 점으로 바꿀 때 쓰는 점 자리(한 번만 뽑아 둠)
+// 그림을 굵게 그린 판에서 점 자리를 뽑는다. 핵심 부분(data-k)만 그린 판도 따로 그려, 각 점이 핵심 부분인지 표시한다
+const ptsOf=s=>{const G=140,prep=x=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${G}" height="${G}" `).replace(/currentColor/g,'#000').replace('stroke-width="2.2"','stroke-width="3.4"'));
+ const load=src=>new Promise(r=>{const im=new Image();im.onload=()=>{const o=document.createElement('canvas');o.width=o.height=G;const x=o.getContext('2d');x.drawImage(im,0,0,G,G);r(x.getImageData(0,0,G,G).data)};im.src=src});
+ const key=s.replace(/^(<svg[^>]*>)[\s\S]*<\/svg>$/,(m,h)=>h+(s.match(/<g data-k="1">[\s\S]*?<\/g>/g)||[]).join('')+'</svg>');
+ return Promise.all([load(prep(s)),load(prep(key))]).then(([d,k])=>{const p=[];for(let y=0;y<G;y+=2)for(let xx=0;xx<G;xx+=2){const j=(y*G+xx)*4+3;if(d[j]>90)p.push([xx/G,y/G,k[j]>40?1:0])}return p})};
+const SHP=Promise.all(ORB.map(o=>ptsOf(o.s)));
+// 겹치지 않게 고른다(섞은 뒤 앞에서부터, 모자라면 다시 섞어 이어 붙임). 한 칸 안에서 살짝 흔들어 격자 무늬를 없앤다
+const pick=(p,N)=>Array.from({length:N},()=>p[Math.floor(Math.random()*p.length)]);
 
-  show(R.dataset.ptYear!);
+// 점 모양: 점 무리가 프로젝트 그림 모양으로 모였다가 다음 모양으로 옮겨 간다
+//  점마다 속도가 있어 살짝 넘쳤다 자리 잡고, 마우스를 대면 그 둘레 점이 밀려났다 돌아온다. 마우스가 무대 위에 있는 동안은 다음 모양으로 넘어가지 않는다
+//  아래 이름은 바뀔 때마다 한 글자씩 다시 쓰이고, 눈금은 지금 몇 번째인지 보여 주며 누르면 그 모양으로 간다
+const makeMorph=()=>{stage.classList.add('off');const S=stage.clientWidth,dpr=devicePixelRatio||1;let raf=0,vis=true,alive=true,typer=0;
+ deco.innerHTML=`<canvas class="mcv"></canvas>`;nodesL.innerHTML=`<div class="mcap"><span class="mk"></span><b class="mt"></b><div class="ticks">${ORB.map((x,i)=>`<button type="button" data-i="${i}" aria-label="${x.t}"><i></i></button>`).join('')}</div></div>`;
+ const cv=deco.firstChild,c=cv.getContext('2d');cv.width=S*dpr;cv.height=S*dpr;c.scale(dpr,dpr);
+ const mk=nodesL.querySelector('.mk'),mt=nodesL.querySelector('.mt'),tk=[...nodesL.querySelectorAll('.ticks button')];
+ const bx=S*.47,by=S*.0,bs=S*.53,sc=Math.max(1,bs/252),N=Math.round(560*Math.max(1,bs/252)); // 점 질감은 v2.7(가지 비교 때) 그대로, 밀도와 크기만 그림 크기에 맞춤
+ const g={focus(){},stop(){alive=false;cancelAnimationFrame(raf);clearInterval(typer);io.disconnect();apis.delete(g);stage.classList.remove('off');deco.innerHTML='';nodesL.innerHTML=''}};apis.add(g);
+ const io=new IntersectionObserver(([e])=>{const was=vis;vis=e.isIntersecting;if(vis&&!was&&g.loop){cancelAnimationFrame(raf);raf=requestAnimationFrame(g.loop)}});io.observe(stage);
+ SHP.then(all=>{if(!alive)return;const sh=all.map(p=>pick(p,N));
+  const pt=sh[0].map(([x,y])=>({x:bx+x*bs,y:by+y*bs,vx:0,vy:0,dl:Math.random()*320,z:(1.4+Math.random()*1.8)*sc,a:Math.random()<.12}));
+  let k=0,t0=performance.now();const hold=3400;
+  const type=()=>{clearInterval(typer);const x=ORB[k];mk.textContent=x.y;let n=0;mt.textContent='';typer=setInterval(()=>{n++;mt.textContent=x.t.slice(0,n);if(n>=x.t.length)clearInterval(typer)},38);
+   tk.forEach((b,i)=>b.classList.toggle('on',i===k))};
+  const go=n=>{k=(n+sh.length)%sh.length;t0=performance.now();pt.forEach(p=>{p.dl=Math.random()*320;const a=Math.random()*6.3,s=Math.random()*2.2;p.vx+=Math.cos(a)*s;p.vy+=Math.sin(a)*s});type()};
+  tk.forEach((b,i)=>b.addEventListener('click',()=>go(i)));
+  g.focus=()=>{if(focusK!=null&&ORB[k].k!==focusK)go(ORB.findIndex(x=>x.k===focusK))};
+  type();
+  g.loop=now=>{if(!alive)return;const e=now-t0;if(!reduce&&!ptr.in&&focusK==null&&e>hold)go(k+1);
+   const tg=sh[k],ink=getComputedStyle(document.body).color,acc=getComputedStyle(accp).color,rr=S*.09;c.clearRect(0,0,S,S);
+   pt.forEach((p,i)=>{if(reduce){p.x=bx+tg[i][0]*bs;p.y=by+tg[i][1]*bs}else{
+     if(e>p.dl){p.vx+=(bx+tg[i][0]*bs-p.x)*.03;p.vy+=(by+tg[i][1]*bs-p.y)*.03}
+     if(ptr.in){const dx=p.x-ptr.x,dy=p.y-ptr.y,d=Math.hypot(dx,dy)||1;if(d<rr){const q=(rr-d)/rr*2.4;p.vx+=dx/d*q;p.vy+=dy/d*q}}
+     p.vx*=.86;p.vy*=.86;p.x+=p.vx;p.y+=p.vy}
+    const A=acMode==='key'?tg[i][2]:p.a;c.globalAlpha=A?.95:.72;c.fillStyle=A?acc:ink;c.fillRect(p.x-p.z/2,p.y-p.z/2,p.z,p.z)});
+   c.globalAlpha=1;if(!reduce&&vis)raf=requestAnimationFrame(g.loop)};
+  raf=requestAnimationFrame(g.loop)});
+ return g};
+
+let mode='split',curD=null,busy=false,raf2=0;
+const FEAT={2:0,1:1,0:2}; // 그림 번호 -> 대표 프로젝트 목록 번호
+curD=makeMorph();
+const afterEntry=()=>false;
+// 1-1. 표지 아랫줄 걸어온 길: 이름이 맞춰진 뒤 선이 왼쪽에서 그어지고 점이 차례로 찍힌다. 지금 칸의 점은 그해 색으로 천천히 숨 쉰다
+//  선 아래 가는 눈금은 마우스가 올라간 칸에서 부풀고(기본은 지금 칸), 그 칸에 올리면 그 시기 프로젝트가 앞으로 나온다
+const rt=document.getElementById('cvRoute'),rli=[...rt.querySelectorAll('li')],ruler=document.getElementById('ruler');
+ruler.innerHTML='<i></i>'.repeat(60);const ticks=[...ruler.children];
+const swell=li=>{const rr=ruler.getBoundingClientRect(),lr=li.getBoundingClientRect(),fx=lr.left-rr.left+8;
+ ticks.forEach((t,i)=>{const x=(i+.5)/ticks.length*rr.width,g=Math.exp(-Math.pow((x-fx)/46,2));t.style.height=(4+12*g).toFixed(1)+'px';t.style.opacity=(.35+.65*g).toFixed(2)})};
+swell(rli[3]);addEventListener('resize',()=>swell(rli[focusK??3]));
+// 칸에 올리면 그 칸의 점에서 그 시기 프로젝트 그림이 가지처럼 아래로 내려온다. 위쪽 글과 그림은 잠시 옅어진다
+//  대표 프로젝트 그림(색 테두리)을 누르면 대표 프로젝트 칸의 그 설명으로 간다. 오른쪽 점 모양도 함께 반응할지는 안내 상자에서 바꿔 볼 수 있다
+const BR=[[0,48],[150,100],[300,58]],rOn=[],rOff=[];let alsoMorph=true;coverEl.classList.add('rt-m');
+rli.forEach((li,i)=>{const items=ORB.map((o,n)=>[o,n]).filter(([o])=>o.k===i),br=document.createElement('span');br.className='br';br.setAttribute('aria-hidden','true');
+ br.innerHTML=`<svg class="brl">${items.map((_,j)=>{const [x,y]=BR[j],ex=x+21,ey=y,my=(7+ey)/2;return `<path pathLength="1" d="M7 7C7 ${my},${ex} ${my},${ex} ${ey}"/>`}).join('')}</svg>`+
+  items.map(([o,n],j)=>`<button type="button" tabindex="-1" class="bn${FEAT[n]!=null?' fe':''}" data-n="${n}" style="left:${BR[j][0]}px;top:${BR[j][1]}px;--d:${120+j*80}ms">${o.s}<em>${FEAT[n]!=null?'<i>대표</i>':''}${o.t}</em></button>`).join('');
+ li.append(br);
+ br.querySelectorAll('.bn.fe').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();goTo(document.getElementById('work'));pickP(FEAT[b.dataset.n])}));
+ const href=li.dataset.href;li.style.cursor='pointer';li.setAttribute('role','link');li.addEventListener('click',()=>location.href=href);li.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();location.href=href}});
+ const on=()=>{swell(li);rli.forEach(x=>x.classList.toggle('on',x===li));coverEl.classList.add('rt-on');if(alsoMorph){focusK=i;apis.forEach(a=>a.focus())}},
+  off=()=>{focusK=null;swell(rli[3]);rli.forEach(x=>x.classList.remove('on'));coverEl.classList.remove('rt-on');apis.forEach(a=>a.focus())};
+ li.addEventListener('pointerenter',on);li.addEventListener('pointerleave',off);li.addEventListener('focus',on);li.addEventListener('blur',off);rOn[i]=on;rOff[i]=off});
+// 소개 글의 굵은 낱말에 올려도 걸어온 길의 그 칸에 올린 것과 같이 반응한다(소개 글은 옅어지지 않음)
+document.querySelectorAll('.kw').forEach(w=>{const k=+w.dataset.k;w.addEventListener('pointerenter',()=>{coverEl.classList.add('kw-on');w.classList.add('on');rOn[k]()});w.addEventListener('pointerleave',()=>{w.classList.remove('on');rOff[k]();coverEl.classList.remove('kw-on')})});
+
+// 2. 들어올 때 이름(처음 한 번). 글자 설명 없이 신호 느낌만
+//  성상도: 이름 둘레 16개 격자에 흩어져 있던 점들이 이름 모양으로 모인다
+//  아이 다이어그램: 잡음 섞인 신호 파형이 겹쳐 흐리게 뭉개져 있다가, 잡음이 걷히며 눈 모양이 열리고 그 자리에 이름이 드러난다
+const nm=document.getElementById('nm'),tg=document.getElementById('tg'),fly=document.getElementById('fly');let raf=0,eff='qam';
+const setup=()=>{const cr=coverEl.getBoundingClientRect(),r=nm.getBoundingClientRect(),W=cr.width,H=cr.height,dpr=devicePixelRatio||1;
+ fly.width=Math.round(W*dpr);fly.height=Math.round(H*dpr);Object.assign(fly.style,{width:W+'px',height:H+'px',opacity:1});const c=fly.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+ nm.classList.add('hide');const ink=getComputedStyle(document.body).color,cs=getComputedStyle(nm),font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+ const x0=r.left-cr.left,y0=r.top-cr.top,nw=Math.ceil(r.width),nh=Math.ceil(r.height);c.font=font;const m=c.measureText(nm.textContent);const base=y0+(nh-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2+m.fontBoundingBoxAscent;
+ return {c,W,H,dpr,ink,font,x0,y0,nw,nh,base}};
+const finish=(c,W,H)=>{nm.classList.remove('hide');coverEl.classList.add('ready');if(afterEntry())return;busy=false;fly.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>{fly.style.opacity=0;c.clearRect(0,0,W,H)}};
+const run=(dur,frame,end)=>{const t0=performance.now();const f=now=>{const p=Math.min(1,(now-t0)/dur);frame(p);if(p<1)raf=requestAnimationFrame(f);else end()};raf=requestAnimationFrame(f)};
+const E={
+ qam(){const {c,W,H,dpr,ink,font,x0,y0,nw,nh,base}=setup();
+  const off=document.createElement('canvas');off.width=Math.ceil(nw*dpr);off.height=Math.ceil(nh*dpr);const o=off.getContext('2d');o.scale(dpr,dpr);o.font=font;o.fillText(nm.textContent,0,base-y0);
+  const od=o.getImageData(0,0,off.width,off.height).data,step=Math.max(3,Math.round(nh/48)),pts=[];
+  for(let y=0;y<nh;y+=step)for(let x=0;x<nw;x+=step){if(od[(Math.round(y*dpr)*off.width+Math.round(x*dpr))*4+3]>128)pts.push([x0+x,y0+y])}
+  const cx=x0+nw/2,cy=y0+nh/2,sx=nh*.5,sy=nh*.3;
+  const st=pts.map(()=>{const i=Math.floor(Math.random()*4),j=Math.floor(Math.random()*4);return [cx+(i-1.5)*sx+gn()*sx*.17,cy+(j-1.5)*sy+gn()*sy*.17,Math.random()*.25]});
+  run(1800,p=>{c.clearRect(0,0,W,H);c.strokeStyle=ink;c.globalAlpha=Math.max(0,1-p*2.2)*.4;c.lineWidth=1;c.beginPath();c.moveTo(cx-sx*2.6,cy);c.lineTo(cx+sx*2.6,cy);c.moveTo(cx,cy-sy*2.6);c.lineTo(cx,cy+sy*2.6);c.stroke();
+   c.globalAlpha=1;c.fillStyle=ink;pts.forEach((q,i)=>{const s=st[i],k=ease(Math.max(0,(p-s[2])/(1-s[2])));c.fillRect(s[0]+(q[0]-s[0])*k,s[1]+(q[1]-s[1])*k,step*.8,step*.8)})},()=>finish(c,W,H))},
+ eye(){const {c,W,H,ink,font,x0,y0,nw,nh,base}=setup();
+  const ex0=x0-nh*.15,ex1=x0+nw+nh*.15,cy=y0+nh/2,A=nh*.42,T=(ex1-ex0)/3;
+  run(2800,p=>{
+   // 오실로스코프 잔상: 지난 프레임을 조금씩 지우고 새 파형을 겹친다
+   c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
+   const q=sm(p/.72),sg=A*(.5*(1-q)+.025),jit=T*.12*(1-q);
+   if(p<.82){c.strokeStyle=ink;c.lineWidth=1.3;c.globalAlpha=.32;
+    for(let n=0;n<7;n++){const b=[0,1,2,3,4].map(()=>Math.random()<.5?-1:1),dt=gn()*jit;c.beginPath();
+     for(let x=ex0;x<=ex1;x+=4){const u=(x-ex0+dt)/T+.5,k=Math.max(0,Math.min(3,Math.floor(u))),f=u-k,lv=b[k]+(b[k+1]-b[k])*(1-Math.cos(Math.PI*Math.min(1,Math.max(0,f))))/2,y=cy-lv*A+gn()*sg*.35;x===ex0?c.moveTo(x,y):c.lineTo(x,y)}
+     c.stroke()}}
+   // 눈이 열린 뒤 이름이 그 자리에 차오른다(잔상과 함께 지워지지 않게 따로 덧그림)
+   const na=sm((p-.5)/.4);if(na>0){c.globalAlpha=na*.35;c.fillStyle=ink;c.font=font;c.fillText(nm.textContent,x0,base)}c.globalAlpha=1},()=>finish(c,W,H))}};
+const play=()=>{cancelAnimationFrame(raf2);if(mode==='flow'&&curD&&!reduce){curD.els.forEach(e=>e.classList.add('pre'));deco.classList.add('pre')}if(reduce){coverEl.classList.add('ready');return}busy=true;cancelAnimationFrame(raf);coverEl.classList.remove('ready');E[eff]()};
+document.fonts.ready.then(play);
+
+// 3. 대표 프로젝트: 이름에 마우스나 키보드 초점이 오면 오른쪽 그림이 바뀐다
+const list=document.getElementById('plist'),view=document.getElementById('view');
+const as=[...list.querySelectorAll('a')],ims=[...view.querySelectorAll('img')];
+const pickP=i=>{as.forEach((a,j)=>a.classList.toggle('on',j===i));ims.forEach((m,j)=>{m.classList.toggle('on',j===i);m.style.zIndex=j===i?1:0});document.getElementById('cap').textContent=as[i].dataset.cap};
+as.forEach((a,i)=>{a.addEventListener('mouseenter',()=>pickP(i));a.addEventListener('focus',()=>{pickP(i);list.classList.add('k-on')});a.addEventListener('blur',()=>list.classList.remove('k-on'))});
+// 4. 자세히 보기: 목록에 올리면 오른쪽 그림 모서리에 나타난다(CSS). 마우스가 있는 화면인지는 효과에서도 쓴다
+const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;document.body.classList.add('go-edge');
+// 5. 마우스 효과: 그해 색의 빛(포인트 색이 포인터를 따라 옅게 번짐), 신호 파동(움직인 자리에서 고리가 퍼짐). 마우스가 있는 화면에서만
+let glowOn=false,ringOn=false,lx=-99,ly=-99,lt=0;
+const ripple=(x,y,big)=>{const r=document.createElement('i');r.className='ring';r.style.left=x+'px';r.style.top=y+'px';document.body.append(r);
+ r.animate([{transform:'scale(1)',opacity:big?.6:.45},{transform:`scale(${big?40:9})`,opacity:0}],{duration:big?1600:1100,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>r.remove()};
+addEventListener('pointermove',e=>{if(!fine||reduce)return;document.body.classList.add('moved');R.style.setProperty('--x',e.clientX+'px');R.style.setProperty('--y',e.clientY+'px');
+ if(ringOn&&coverEl.contains(e.target)){const now=performance.now();if(now-lt>160&&Math.hypot(e.clientX-lx,e.clientY-ly)>48){lt=now;lx=e.clientX;ly=e.clientY;ripple(lx,ly)}}});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));
+ if(b.dataset.t==='glow'){glowOn=on;document.body.classList.toggle('fx-glow',on)}else if(b.dataset.t==='ph')document.body.classList.toggle('fx-ph',on);else ringOn=on}));
+
+// 6. 해 바꾸기: 기본정보 취미의 색 견본을 누르면 한 해 앞의 팬톤 색으로 바뀐다(맨 앞 해 다음은 다시 올해).
+//  새 바탕색이 누른 자리에서 동그랗게 퍼지고 고리 세 개가 뒤따른 뒤 실제 색을 바꾼다. 색 값은 빌드 때 계산해 넣었다(src/lib/pantone.ts)
+//  고른 해는 이번 방문 동안 기억하고(sessionStorage), 다른 페이지에서는 Base.astro의 머리 스크립트가 다시 입힌다
+const wash=document.getElementById('wash'),swBtn=document.getElementById('swBtn'),dark=matchMedia('(prefers-color-scheme: dark)');
+const yOfE=y=>YRS.find(x=>x.y===y)||YRS[0];
+const label=y=>{const e=yOfE(y);R.style.setProperty('--sw',e.sw);document.querySelectorAll('.yn').forEach(n=>n.textContent=e.y);document.querySelectorAll('.nn').forEach(n=>n.textContent=e.name);
+ swBtn.setAttribute('aria-label',`다른 해의 팬톤 색으로 바꾸기, 지금 ${e.y} ${e.name}`)};
+const apply=e=>{for(const k in e.pal)R.style.setProperty('--'+k,e.pal[k]);try{if(e.y===BUILT)sessionStorage.removeItem('pt');else sessionStorage.setItem('pt',JSON.stringify({year:e.y,vars:e.pal}))}catch(_){}};
+label(R.dataset.ptYear);
+swBtn.addEventListener('click',ev=>{const i=YRS.findIndex(x=>x.y===R.dataset.ptYear),e=YRS[(i+1)%YRS.length],r=swBtn.getBoundingClientRect();
+ const x=ev.detail?ev.clientX:r.left+r.width/2,y=ev.detail?ev.clientY:r.top+r.height/2;R.dataset.ptYear=e.y;label(e.y);
+ if(reduce){apply(e);return}
+ wash.getAnimations().forEach(a=>a.cancel());wash.style.background=dark.matches?e.pal.bgD:e.pal.bgL;wash.style.opacity=1;
+ R.style.setProperty('--accL',e.pal.accL);R.style.setProperty('--accD',e.pal.accD);
+ wash.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(innerWidth,innerHeight)}px at ${x}px ${y}px)`}],{duration:1400,easing:'cubic-bezier(.3,.6,.2,1)'}).onfinish=()=>{apply(e);wash.style.opacity=0};
+ [0,220,440].forEach(d=>setTimeout(()=>ripple(x,y,true),d))});
+// 표지와 본문 화면 전환
+//  표지 맨 아래에서 더 내리면(휠, 끌기, 아래 화살표) 본문으로, 본문 맨 위에서 새로 올리면 표지로. 넘어가는 동안과 직후의 관성 휠은 무시
+const HT=document.documentElement;let onCover=HT.classList.contains('on-cover'),lock=0,lastW=0,topAt=0,ty0=null,tyTop=false;
+const setCover=v=>{if(v===onCover)return;onCover=v;lock=performance.now()+(reduce?200:1000);if(!v)scrollTo(0,0);HT.classList.toggle('on-cover',v)};
+const leave=()=>setCover(false),back=()=>setCover(true);
+const coverEnd=()=>coverEl.scrollTop+coverEl.clientHeight>=coverEl.scrollHeight-2;
+const bodyEl=document.getElementById('bodyv'),yOf=t=>Math.max(0,t.getBoundingClientRect().top-bodyEl.getBoundingClientRect().top-56); // 넘어가는 중의 이동(transform)을 빼고 잰 위치
+const goTo=t=>{if(onCover){leave();scrollTo(0,yOf(t))}else scrollTo({top:yOf(t),behavior:reduce?'auto':'smooth'})};
+addEventListener('scroll',()=>{if(scrollY<=0){if(!topAt)topAt=performance.now()}else topAt=0},{passive:true});
+addEventListener('wheel',e=>{const now=performance.now(),fresh=now-lastW>220;lastW=now;
+ if(now<lock){e.preventDefault();lock=Math.max(lock,now+180);return}
+ if(onCover){if(e.deltaY>0&&coverEnd()){e.preventDefault();leave()}}
+ else if(e.deltaY<0&&scrollY<=0&&(fresh||now-topAt>500)){e.preventDefault();back()}},{passive:false});
+addEventListener('touchstart',e=>{ty0=e.touches[0].clientY;tyTop=!onCover&&scrollY<=0},{passive:true});
+addEventListener('touchmove',e=>{if(ty0==null)return;const dy=ty0-e.touches[0].clientY;if(performance.now()<lock){if(e.cancelable)e.preventDefault();return}
+ if(onCover&&dy>45&&coverEnd()){if(e.cancelable)e.preventDefault();ty0=null;leave()}
+ else if(!onCover&&tyTop&&dy<-60&&scrollY<=0){if(e.cancelable)e.preventDefault();ty0=null;back()}},{passive:false});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button,input,textarea,[tabindex]'))return;
+ if(onCover&&['ArrowDown','PageDown',' '].includes(e.key)&&coverEnd()){e.preventDefault();leave()}
+ else if(!onCover&&scrollY<=0&&['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();back()}});
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();goTo(t)}));
+document.querySelector('.bar.hb>a').addEventListener('click',e=>{e.preventDefault();if(onCover)return;scrollTo({top:0,behavior:'auto'});back()});
+}
 </script>
