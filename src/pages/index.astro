@@ -90,8 +90,8 @@ const links = elsewhere.filter((l) => l.href);
 /* 마우스 효과 */
 .glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(520px circle at var(--x,50%) var(--y,40%),color-mix(in oklab,var(--acc) 26%,transparent),transparent 62%)}
 .fx-glow.moved .glow{opacity:1}
-/* 색 바뀜: 잉크 방울이 물에 번지듯(스크립트 6). 가장자리를 흐리게 해 번진 느낌을 낸다 */
-.inkcv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;filter:blur(7px)}
+/* 색 바뀜: 물감 한 방울이 물에 번지듯(스크립트 6). 가장자리는 그라데이션으로 풀어 경계선을 없앤다 */
+.inkcv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
 .ring{position:fixed;z-index:-1;pointer-events:none;width:16px;height:16px;margin:-8px 0 0 -8px;border:1.5px solid var(--acc);border-radius:50%}
 .bar.hb{position:fixed;top:0;left:0;right:0;z-index:10;background:color-mix(in oklab,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;padding:16px max(4vw,16px);font-size:14.5px}
 .bar.hb>a{font-family:var(--fname);font-weight:400;font-size:20px}
@@ -403,23 +403,28 @@ label(R.dataset.ptYear);
 const openP=o=>{ptp.hidden=!o;swBtn.setAttribute('aria-expanded',String(o))};
 swBtn.addEventListener('click',()=>openP(ptp.hidden));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
-// 잉크 번짐: 테두리는 사인파 몇 개를 겹친 굴곡이 천천히 돌며, 퍼질수록 잦아든다.
-//  떨어진 자리의 진한 잉크(그해 포인트 색)는 넓어지며 옅어지고, 그 둘레로 새 바탕색이 처음엔 느리게, 중간에 빠르게, 끝에 다시 느리게 번진다
+// 물감 번짐: 고른 자리에 그해 색이 맑게 한 방울 떨어지고, 새 바탕색이 물에 물감이 퍼지듯 둥글게 번진다.
+//  테두리는 거의 둥글고 아주 살짝만 일렁이며, 가장자리는 바깥으로 갈수록 투명해져 경계선이 보이지 않는다.
+//  가운데의 그해 색은 바탕색에 반쯤 섞은 옅은 색이라 탁해지지 않고, 퍼지면서 금방 사라진다(2026-12-14 진한 잉크가 오물처럼 보여 고침)
 let inkRaf=0,inkDone=null;
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixC=(a,b,t)=>{const A=hx(a),B=hx(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'},rgba=(h,a)=>'rgba('+hx(h).join(',')+','+a+')';
 const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 번짐이 끝나기 전에 또 고르면 앞의 색을 바로 입힌다
  R.style.setProperty('--accL',e.pal.accL);R.style.setProperty('--accD',e.pal.accD);
  const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);inkcv.getAnimations().forEach(a=>a.cancel());inkcv.width=W*dpr;inkcv.height=H*dpr;
  const c=inkcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);inkcv.style.opacity=1;
- const bg=dark.matches?e.pal.bgD:e.pal.bgL,ac=dark.matches?e.pal.accD:e.pal.accL,far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.25,T=2400,t0=performance.now();
- const wv=Array.from({length:4},(_,i)=>({k:2+i*2+(Math.random()<.5?0:1),a:.03+Math.random()*.03,p:Math.random()*6.3,s:(Math.random()-.5)*1.4}));
- const blob=(r,t,amp)=>{c.beginPath();for(let n=0;n<=90;n++){const th=n/90*Math.PI*2;let f=1;wv.forEach(w=>f+=w.a*amp*Math.sin(w.k*th+w.p+w.s*t));const px=x+Math.cos(th)*r*f,py=y+Math.sin(th)*r*f;n?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.fill()};
- const end=()=>{inkDone=null;cancelAnimationFrame(inkRaf);apply(e);inkcv.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>{inkcv.style.opacity=0;c.clearRect(0,0,W,H)}};
+ const bg=dark.matches?e.pal.bgD:e.pal.bgL,ac=dark.matches?e.pal.accD:e.pal.accL,tint=mixC(ac,bg,.55),far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.3,T=2600,t0=performance.now();
+ const wv=Array.from({length:3},(_,i)=>({k:3+i*2,a:.008+Math.random()*.008,p:Math.random()*6.3,s:(Math.random()-.5)*.8}));
+ const path=(r,t)=>{c.beginPath();for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;let f=1;wv.forEach(w=>f+=w.a*Math.sin(w.k*th+w.p+w.s*t));const px=x+Math.cos(th)*r*f,py=y+Math.sin(th)*r*f;n?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()};
+ const end=()=>{inkDone=null;cancelAnimationFrame(inkRaf);apply(e);inkcv.animate([{opacity:1},{opacity:0}],{duration:700,easing:'ease-out'}).onfinish=()=>{inkcv.style.opacity=0;c.clearRect(0,0,W,H)}};
  inkDone=end;
- const f=now=>{const p=Math.min(1,(now-t0)/T),t=(now-t0)/1000,g=(1-Math.cos(Math.PI*p))/2,r=Math.max(4,far*g);c.clearRect(0,0,W,H);
-  c.globalAlpha=1;c.fillStyle=bg;blob(r,t,1.5-p);
-  const ia=.38*Math.pow(1-p,1.4);c.fillStyle=ac;if(ia>.01){c.globalAlpha=ia;blob(Math.max(5,r*.45),t*1.3,2-p)}
-  if(p<.15){c.globalAlpha=.9*(1-p/.15);c.beginPath();c.arc(x,y,4+p*60,0,Math.PI*2);c.fill()} // 처음 떨어지는 한 방울
-  c.globalAlpha=1;if(p<1)inkRaf=requestAnimationFrame(f);else end()};
+ const f=now=>{const p=Math.min(1,(now-t0)/T),t=(now-t0)/1000,g=(1-Math.cos(Math.PI*p))/2,r=Math.max(3,far*g);c.clearRect(0,0,W,H);
+  // 새 바탕색: 안쪽은 채우고 바깥 가장자리 쪽으로 갈수록 투명하게
+  let gr=c.createRadialGradient(x,y,0,x,y,r*1.08);gr.addColorStop(0,bg);gr.addColorStop(.72,bg);gr.addColorStop(1,rgba(bg,0));
+  c.fillStyle=gr;path(r*1.08,t);c.fill();
+  // 그해 색의 맑은 물들임: 가운데가 가장 짙고 바깥으로 풀리며, 퍼질수록 옅어진다
+  const ta=.55*Math.pow(1-p,2.2);if(ta>.01){c.globalAlpha=ta;gr=c.createRadialGradient(x,y,0,x,y,Math.max(4,r*.6));gr.addColorStop(0,tint);gr.addColorStop(1,rgba(bg,0));c.fillStyle=gr;path(Math.max(4,r*.6),t*1.2);c.fill();c.globalAlpha=1}
+  if(p<.1){c.globalAlpha=.75*(1-p/.1);c.fillStyle=tint;c.beginPath();c.arc(x,y,3+p*40,0,Math.PI*2);c.fill();c.globalAlpha=1} // 처음 떨어지는 한 방울
+  if(p<1)inkRaf=requestAnimationFrame(f);else end()};
  inkRaf=requestAnimationFrame(f)};
 pbs.forEach(b=>b.addEventListener('click',ev=>{const e=yOfE(b.dataset.y);if(e.y===R.dataset.ptYear)return;const r=b.getBoundingClientRect();
  const x=ev.detail?ev.clientX:r.left+r.width/2,y=ev.detail?ev.clientY:r.top+r.height/2;R.dataset.ptYear=e.y;label(e.y);
