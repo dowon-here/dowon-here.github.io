@@ -3,7 +3,7 @@
 // 연락처는 공개 링크만 넣는다. 메일 주소는 스팸 수집을 막으려고 넣지 않고, 전화와 주소도 넣지 않는다.
 import type { APIContext } from 'astro';
 import { getCollection } from 'astro:content';
-import { name, tagline, intro, about, now, elsewhere } from '../data/profile';
+import { name, intro, about, now, elsewhere } from '../data/profile';
 import { chapters } from '../data/story';
 import { groups } from '../data/work';
 import { lastUpdated } from '../lib/updated';
@@ -15,7 +15,7 @@ export async function GET({ site }: APIContext) {
   projects.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const L: string[] = [];
 
-  L.push(`# ${name}`, '', `> ${tagline}. ${intro}`, '');
+  L.push(`# ${name}`, '', `> ${intro}`, '');
   L.push(`이 문서는 ${name}의 포트폴리오 사이트를 AI가 읽기 좋게 한 파일로 정리한 것입니다. 사람이 읽는 페이지와 같은 내용이며, 마지막으로 고친 날은 ${lastUpdated()}입니다.`, '');
   L.push('## 소개', '');
   for (const r of about) L.push(`- ${r.term}: ${r.text}`);

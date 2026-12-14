@@ -9,7 +9,6 @@ export const elsewhere: { label: string; href: string | null }[] = [
   { label: 'GitHub', href: 'https://github.com/dowon-here' },
   { label: 'LinkedIn', href: null },
 ];
-export const tagline = 'AI와 일을 나누는 개발자';
 export const intro =
   '웹개발로 시작하여 대학원에서 강화학습을 익히고, 이를 무선 네트워크 연구에 적용했습니다. 지금은 팀 프로젝트와 개인 도구를 AI와 함께 개발하며, 어떤 일을 맡기고 그 결과를 어떻게 검증할지 고민하고 있습니다.';
 // 홈 표지의 소개 글. intro와 같은 문장을 뜻 덩어리로 나눠 덩어리 안에서는 줄을 바꾸지 않는다.
@@ -43,7 +42,7 @@ export const about: { term: string; text: string }[] = [
 export const route = [
   { href: '/story/#s1', title: '웹개발', got: '실무 1년', text: '내가 쓴 코드가 실제로 돌아가는 보람' },
   { href: '/story/#s2', title: '강화학습', got: '석사, 제1저자 논문 3편', text: '시행착오로 배우는 프로그램에 끌려 대학원으로' },
-  { href: '/story/#s3', title: 'AI 에이전트', got: 'KT AIVLE 멀티에이전트 팀 프로젝트', text: 'AI에 맡길 일과 사람이 판단할 일을 나누며' },
+  { href: '/story/#s3', title: 'AI 에이전트', got: 'KT AIVLE 멀티에이전트 팀 프로젝트', text: 'AI에 어떤 일을 맡기고 결과를 어떻게 검증할지 고민하며' },
   { href: '/now/', title: '지금', got: '개인 프로젝트 진행 중', text: '필요한 도구를 AI와 함께 만드는 중' },
 ];
 

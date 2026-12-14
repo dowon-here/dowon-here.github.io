@@ -11,7 +11,7 @@ import Lora from '../../components/figures/Lora.astro';
 import CountCompare from '../../components/figures/CountCompare.astro';
 import photo from '../../assets/photo.jpg';
 import deckImg from '../../assets/deck-p17.jpg';
-import { name, tagline, intro, route, emailParts } from '../../data/profile';
+import { name, intro, route, emailParts } from '../../data/profile';
 import { techCategories } from '../../data/work';
 import { chapters } from '../../data/story';
 import { currentYear, paletteStyle } from '../../lib/pantone';
@@ -51,7 +51,6 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
       <div class="cv-text">
         <p class="kicker">포트폴리오</p>
         {!blind && <h1 class="nm">{name}</h1>}
-        <p class="tagline">{tagline}</p>
         <p class="cv-intro">{intro}</p>
         {!blind && (
           <dl class="contact">
@@ -68,7 +67,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <!-- 2. 걸어온 길과 이 자료의 프로젝트 -->
     <section class="slide">
       <header class="sh"><span>걸어온 길</span><span>2 / {total}</span></header>
-      <h2 class="st">웹개발에서 강화학습 연구를 거쳐 생성형 AI로</h2>
+      <h2 class="st">웹개발에서 강화학습 연구를 거쳐 AI 에이전트로</h2>
       <div class="bd">
       <ol class="route deckroute">
         {route.map((r) => (<li><h3>{r.title}</h3><span class="got">{r.got}</span><p>{r.text}</p></li>))}
@@ -230,7 +229,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
     <!-- 9. 일하는 방식과 앞으로 -->
     <section class="slide">
       <header class="sh"><span>일하는 방식과 앞으로</span><span>9 / {total}</span></header>
-      <h2 class="st">AI와 일을 나누는 방식</h2>
+      <h2 class="st">AI와 함께 개발하는 방식</h2>
       <div class="bd">
       <ol class="flow">
         <li><b>설계와 구조를 먼저</b><span>만들 것의 설계와 구조를 먼저 정합니다.</span></li>
@@ -283,7 +282,6 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
   .cv-text { flex: 1; }
   .kicker { font-size: 15px; font-weight: 700; color: var(--sub); letter-spacing: .08em; margin-bottom: 10px !important; }
   .nm { font-family: var(--fname); font-weight: 400; font-size: 76px; line-height: 1.05; margin: 0 0 12px; }
-  .tagline { font-family: var(--ftag); font-size: 34px; line-height: 1.3; margin-bottom: 22px !important; }
   .cv-intro { font-size: 18px; line-height: 1.75; max-width: 34em !important; }
   .contact { display: grid; grid-template-columns: 5.5em auto; gap: 4px 14px; margin: 28px 0 0; font-size: 15px; }
   .contact dt { color: var(--sub); }

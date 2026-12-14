@@ -53,14 +53,13 @@ const home = readFileSync(new URL('index.html', dist), 'utf8');
 const v = (k) => new RegExp(`--${k}:(#[0-9a-f]{6})`).exec(home)[1];
 const bg = v('bgL'), ink = v('inkL'), sub = v('subL'), acc = v('accL');
 
-// 4) 그림: 이름, 한 줄 문구, 걸어온 길 노선(홈의 정거장 모양)
+// 4) 그림: 이름과 걸어온 길 노선(홈의 정거장 모양). 한 줄 문구는 2026-12-14 뺌
 const parts = [];
 parts.push(`<rect width="${W}" height="${H}" fill="${bg}"/>`);
 parts.push(`<rect x="0" y="0" width="${W}" height="10" fill="${ink}"/>`);
-parts.push(text('김도원', { family: 'Song Myung', size: 150, x: 90, y: 250, fill: ink }).svg);
-parts.push(text('AI와 일을 나누는 개발자', { family: 'Gowun Dodum', size: 56, x: 94, y: 350, fill: ink }).svg);
+parts.push(text('김도원', { family: 'Song Myung', size: 170, x: 90, y: 300, fill: ink }).svg);
 
-const stops = ['웹개발', '강화학습', '생성형 AI', '지금'];
+const stops = ['웹개발', '강화학습', 'AI 에이전트', '지금'];
 const lineY = 470, x0 = 100, gap = 300;
 parts.push(`<line x1="${x0}" y1="${lineY}" x2="${x0 + gap * 3 + 60}" y2="${lineY}" stroke="${ink}" stroke-width="4"/>`);
 stops.forEach((label, i) => {
