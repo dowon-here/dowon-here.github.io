@@ -405,7 +405,7 @@ const openP=o=>{ptp.hidden=!o;swBtn.setAttribute('aria-expanded',String(o))};
 swBtn.addEventListener('click',()=>openP(ptp.hidden));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
 // 빛 번짐: 고른 자리에 그해 색의 빛이 켜지고, 그 빛을 따라 새 바탕색이 둥글게 퍼진다.
-//  가운데는 그해 색을 흰빛에 섞은 밝은 빛, 둘레로 가는 빛줄기가 아주 옅게 천천히 돌며, 다 퍼지면 빛은 잦아든다.
+//  가운데는 그해 색을 흰빛에 섞은 밝은 빛이고, 다 퍼지면 빛은 잦아든다(빛줄기는 사용자 요청으로 뺌, 2026-12-14).
 //  바탕은 거의 둥글게 아주 살짝만 일렁이고, 가장자리는 바깥으로 갈수록 투명해 경계선이 보이지 않는다.
 //  맨 위 띠는 반투명이라 번짐 그림이 비치지 않으므로, 번짐이 띠에 닿을 때부터 다 덮을 때까지 띠 색도 함께 바꾼다.
 //  끝에 색 값을 바꿀 때는 글자색, 선색도 잠깐 부드럽게 넘어가게 한다(html.pt-fade)
@@ -419,7 +419,6 @@ const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 번짐이 끝나기 전에 
  const c=inkcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);inkcv.style.opacity=1;
  const dk=dark.matches,bg=dk?e.pal.bgD:e.pal.bgL,ac=dk?e.pal.accD:e.pal.accL,glow=mixC(ac,'#ffffff',dk?.35:.55),far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.3,T=2600,t0=performance.now();
  const wv=Array.from({length:3},(_,i)=>({k:3+i*2,a:.008+Math.random()*.008,p:Math.random()*6.3,s:(Math.random()-.5)*.8}));
- const rays=Array.from({length:14},(_,i)=>({a:i/14*Math.PI*2+Math.random()*.25,w:.012+Math.random()*.022,l:.75+Math.random()*.45}));
  const path=(r,t)=>{c.beginPath();for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;let f=1;wv.forEach(w=>f+=w.a*Math.sin(w.k*th+w.p+w.s*t));const px=x+Math.cos(th)*r*f,py=y+Math.sin(th)*r*f;n?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()};
  // 위 띠: 번짐의 채워진 부분(반지름의 72%)이 띠 아래 끝에 닿는 때부터 띠 맨 끝까지 덮는 때까지 띠 색을 바꾼다
  const bh=bar.getBoundingClientRect().bottom,dy=Math.max(0,y-bh),pA=pOf(dy/(far*.72)),pB=pOf(Math.hypot(Math.max(x,W-x),y)/(far*.72));let barOn=false;
@@ -437,10 +436,7 @@ const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 번짐이 끝나기 전에 
   if(A>.01){const lr=Math.max(40,r*.55+50);
    gr=c.createRadialGradient(x,y,0,x,y,lr);gr.addColorStop(0,rgba(glow,.85*A));gr.addColorStop(.25,rgba(glow,.4*A));gr.addColorStop(1,rgba(glow,0));
    c.fillStyle=gr;c.beginPath();c.arc(x,y,lr,0,Math.PI*2);c.fill();
-   // 빛줄기: 가는 쐐기 몇 개가 천천히 돈다. 가운데에서 멀어질수록 옅어진다
-   const rl=Math.max(60,r*.95),rot=t*.12;gr=c.createRadialGradient(x,y,0,x,y,rl);gr.addColorStop(0,rgba(glow,(dk?.12:.22)*A)); // 밤 화면은 어두운 바탕에서 빛줄기가 또렷해 옅게
-   gr.addColorStop(1,rgba(glow,0));
-   c.fillStyle=gr;c.beginPath();rays.forEach(q=>{c.moveTo(x,y);c.arc(x,y,rl*q.l,q.a+rot-q.w,q.a+rot+q.w);c.closePath()});c.fill()}
+   }
   if(p<1)inkRaf=requestAnimationFrame(f);else end()};
  inkRaf=requestAnimationFrame(f)};
 pbs.forEach(b=>b.addEventListener('click',ev=>{const e=yOfE(b.dataset.y);if(e.y===R.dataset.ptYear)return;const r=b.getBoundingClientRect();
