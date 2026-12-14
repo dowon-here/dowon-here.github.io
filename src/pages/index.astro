@@ -14,15 +14,15 @@ import dash from '../assets/home/dash.jpg';
 
 const pt = currentYear();
 const imgs: Record<string, any> = { deck, lora, dash };
-// 색 견본을 누를 때 도는 해: 올해부터 2000년까지 거꾸로
-const YRS = PANTONE.filter((e) => e[0] <= pt[0]).sort((a, b) => b[0] - a[0]).map((e) => ({ y: String(e[0]), name: e[1], sw: swatch(e), pal: palette(e) }));
+// 색 견본을 누르면 펼쳐지는 팬톤 올해의 색 전체(2000년부터)
+const YRS = PANTONE.map((e) => ({ y: String(e[0]), name: e[1], sw: swatch(e), pal: palette(e) }));
 const BUILT = String(pt[0]);
 const hobby = about.find((r) => r.term === '취미')!.text;
 const [hobby1, ...hobbyRest] = hobby.split(', ');
 const links = elsewhere.filter((l) => l.href);
 ---
 <Base title={name} home>
-  <div class="wash" id="wash" aria-hidden="true"></div>
+  <canvas class="inkcv" id="inkcv" aria-hidden="true"></canvas>
   <div class="glow" aria-hidden="true"></div>
   <i id="accp" hidden style="color:var(--acc)"></i>
   <section class="cover">
@@ -48,7 +48,14 @@ const links = elsewhere.filter((l) => l.href);
               {row.term === '학력' ? (
                 <dd class="ed">{education.map((e) => <><span>{e.years}</span><span>{e.text}</span></>)}</dd>
               ) : row.term === '취미' ? (
-                <dd>{hobby1}<button type="button" class="sw" id="swBtn" title="누르면 다른 해의 팬톤 색으로 바뀝니다" aria-label={`다른 해의 팬톤 색으로 바꾸기, 지금 ${pt[0]} ${pt[1]}`}><i></i><span class="yn">{pt[0]}</span> <span class="nn">{pt[1]}</span><span class="swr" aria-hidden="true">↻</span></button>{hobbyRest.length > 0 && `, ${hobbyRest.join(', ')}`}</dd>
+                <dd>{hobby1}<button type="button" class="sw" id="swBtn" aria-expanded="false" aria-controls="ptp" title="누르면 2000년부터의 팬톤 올해의 색을 모두 볼 수 있습니다" aria-label={`팬톤 올해의 색 목록, 지금 ${pt[0]} ${pt[1]}`}><i></i><span class="yn">{pt[0]}</span> <span class="nn">{pt[1]}</span><span class="swr" aria-hidden="true">▾</span></button>{hobbyRest.length > 0 && `, ${hobbyRest.join(', ')}`}
+                  <div class="ptp" id="ptp" hidden>
+                    <div class="ptl" role="group" aria-label="팬톤 올해의 색">
+                      {YRS.map((e) => <button type="button" data-y={e.y} aria-pressed={String(e.y === BUILT)} aria-label={`${e.y} ${e.name}`} title={`${e.y} ${e.name}`}><b style={`background:${e.sw}`}></b>{e.y}</button>)}
+                    </div>
+                    <p class="ptnote">이 사이트는 그해의 팬톤 올해의 색으로 칠합니다. 다른 해를 누르면 그해 색으로 바뀝니다.</p>
+                  </div>
+                </dd>
               ) : (
                 <dd>{row.text}</dd>
               )}
@@ -83,7 +90,8 @@ const links = elsewhere.filter((l) => l.href);
 /* 마우스 효과 */
 .glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(520px circle at var(--x,50%) var(--y,40%),color-mix(in oklab,var(--acc) 26%,transparent),transparent 62%)}
 .fx-glow.moved .glow{opacity:1}
-.wash{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0}
+/* 색 바뀜: 잉크 방울이 물에 번지듯(스크립트 6). 가장자리를 흐리게 해 번진 느낌을 낸다 */
+.inkcv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;filter:blur(7px)}
 .ring{position:fixed;z-index:-1;pointer-events:none;width:16px;height:16px;margin:-8px 0 0 -8px;border:1.5px solid var(--acc);border-radius:50%}
 .bar.hb{position:fixed;top:0;left:0;right:0;z-index:10;background:color-mix(in oklab,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;padding:16px max(4vw,16px);font-size:14.5px}
 .bar.hb>a{font-family:var(--fname);font-weight:400;font-size:20px}
@@ -186,7 +194,9 @@ html.on-cover .glow{opacity:0!important}
 .abw .about dt{font-weight:700}.abw .about dd{margin:0}
 .ed{display:grid;grid-template-columns:7.4em 1fr;gap:2px 10px}.ed span:nth-child(odd){color:var(--sub)}
 .sw{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:1px 10px 1px 3px;margin:0 2px 0 8px;font:15px/1.6 var(--fb);color:inherit;background:none;vertical-align:middle;cursor:pointer;transition:border-color .2s,background .2s}
-.sw:hover,.sw:focus-visible{border-color:var(--ink);background:var(--box)}.swr{color:var(--sub);font-size:13px;transition:transform .5s}.sw:hover .swr{transform:rotate(180deg)}
+.sw:hover,.sw:focus-visible{border-color:var(--ink);background:var(--box)}.swr{color:var(--sub);font-size:12px;transition:transform .3s}.sw[aria-expanded=true] .swr{transform:rotate(180deg)}.sw[aria-expanded=true]{border-color:var(--ink)}
+.ptp{margin-top:8px}.ptp:not([hidden]){animation:ptin .35s cubic-bezier(.2,.7,.2,1)}@keyframes ptin{from{opacity:0;transform:translateY(-6px)}}
+.ptp .ptl{margin-top:0}.ptl button{transition:border-color .2s}.ptl button:hover{border-color:var(--ink)}
 .sw i{width:18px;height:18px;border:1px solid var(--ink);background:var(--sw,#f0eee9)}
 /* 대표 프로젝트: 왼쪽 이름, 오른쪽 그림 하나 */
 .feat{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:4vw;align-items:start}
@@ -220,7 +230,7 @@ html.on-cover .glow{opacity:0!important}
  .plist a::after{content:"→";position:absolute;right:0;top:22px;font-size:20px}.plist h3{padding-right:30px}.plist .tags{padding-left:16px}}
 @media(hover:none),(max-width:700px){.cv-route li>.br{display:none}}
 @media(max-width:700px){.cv-route{grid-template-columns:1fr 1fr;row-gap:16px}.cv-route::before,.cv-route::after,.ruler{display:none}.abw{grid-template-columns:1fr}.abw .about,.abw .about.tl{grid-template-columns:1fr;gap:2px}.abw .about dd{margin-bottom:10px}.cv-foot{grid-template-columns:1fr}.bar.hb nav{gap:14px;font-size:14.5px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.view img,.plist h3,.view .vgo{transition:none}.cv-route::before,.cv-route li::before,.cv-route li>*,.ruler,.ruler i{transition:none}.cv-route li:last-child::after{animation:none!important}.brl path,.bn,.cv-main>*{transition:none!important}.cover,.bodyv{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ptp{animation:none!important}.view img,.plist h3,.view .vgo{transition:none}.cv-route::before,.cv-route li::before,.cv-route li>*,.ruler,.ruler i{transition:none}.cv-route li:last-child::after{animation:none!important}.brl path,.bn,.cv-main>*{transition:none!important}.cover,.bodyv{transition:none!important}}
 /* 사이트에 옮기며 더한 것: 공통 스타일(base.css, theme.css)과 겹치는 부분 맞추기 */
 html{background:var(--bg)}body{background:transparent}
 .cover,.bodyv{font:17px/1.6 var(--fb)}
@@ -381,22 +391,40 @@ addEventListener('pointermove',e=>{if(!fine||reduce)return;document.body.classLi
 document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));
  if(b.dataset.t==='glow'){glowOn=on;document.body.classList.toggle('fx-glow',on)}else if(b.dataset.t==='ph')document.body.classList.toggle('fx-ph',on);else ringOn=on}));
 
-// 6. 해 바꾸기: 기본정보 취미의 색 견본을 누르면 한 해 앞의 팬톤 색으로 바뀐다(맨 앞 해 다음은 다시 올해).
-//  새 바탕색이 누른 자리에서 동그랗게 퍼지고 고리 세 개가 뒤따른 뒤 실제 색을 바꾼다. 색 값은 빌드 때 계산해 넣었다(src/lib/pantone.ts)
+// 6. 해 바꾸기: 기본정보 취미의 색 견본을 누르면 2000년부터의 팬톤 올해의 색이 모두 펼쳐지고, 하나를 고르면 그해 색으로 바뀐다.
+//  고른 자리에 잉크 한 방울이 떨어져 물에 번지듯 새 바탕색이 천천히 퍼지고, 다 퍼지면 실제 색을 바꾼다. 색 값은 빌드 때 계산해 넣었다(src/lib/pantone.ts)
 //  고른 해는 이번 방문 동안 기억하고(sessionStorage), 다른 페이지에서는 Base.astro의 머리 스크립트가 다시 입힌다
-const wash=document.getElementById('wash'),swBtn=document.getElementById('swBtn'),dark=matchMedia('(prefers-color-scheme: dark)');
-const yOfE=y=>YRS.find(x=>x.y===y)||YRS[0];
+const inkcv=document.getElementById('inkcv'),swBtn=document.getElementById('swBtn'),ptp=document.getElementById('ptp'),pbs=[...ptp.querySelectorAll('button[data-y]')],dark=matchMedia('(prefers-color-scheme: dark)');
+const yOfE=y=>YRS.find(x=>x.y===y)||YRS.find(x=>x.y===BUILT);
 const label=y=>{const e=yOfE(y);R.style.setProperty('--sw',e.sw);document.querySelectorAll('.yn').forEach(n=>n.textContent=e.y);document.querySelectorAll('.nn').forEach(n=>n.textContent=e.name);
- swBtn.setAttribute('aria-label',`다른 해의 팬톤 색으로 바꾸기, 지금 ${e.y} ${e.name}`)};
+ pbs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.y===e.y)));swBtn.setAttribute('aria-label',`팬톤 올해의 색 목록, 지금 ${e.y} ${e.name}`)};
 const apply=e=>{for(const k in e.pal)R.style.setProperty('--'+k,e.pal[k]);try{if(e.y===BUILT)sessionStorage.removeItem('pt');else sessionStorage.setItem('pt',JSON.stringify({year:e.y,vars:e.pal}))}catch(_){}};
 label(R.dataset.ptYear);
-swBtn.addEventListener('click',ev=>{const i=YRS.findIndex(x=>x.y===R.dataset.ptYear),e=YRS[(i+1)%YRS.length],r=swBtn.getBoundingClientRect();
- const x=ev.detail?ev.clientX:r.left+r.width/2,y=ev.detail?ev.clientY:r.top+r.height/2;R.dataset.ptYear=e.y;label(e.y);
- if(reduce){apply(e);return}
- wash.getAnimations().forEach(a=>a.cancel());wash.style.background=dark.matches?e.pal.bgD:e.pal.bgL;wash.style.opacity=1;
+const openP=o=>{ptp.hidden=!o;swBtn.setAttribute('aria-expanded',String(o))};
+swBtn.addEventListener('click',()=>openP(ptp.hidden));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
+// 잉크 번짐: 테두리는 사인파 몇 개를 겹친 굴곡이 천천히 돌며, 퍼질수록 잦아든다.
+//  떨어진 자리의 진한 잉크(그해 포인트 색)는 넓어지며 옅어지고, 그 둘레로 새 바탕색이 처음엔 느리게, 중간에 빠르게, 끝에 다시 느리게 번진다
+let inkRaf=0,inkDone=null;
+const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 번짐이 끝나기 전에 또 고르면 앞의 색을 바로 입힌다
  R.style.setProperty('--accL',e.pal.accL);R.style.setProperty('--accD',e.pal.accD);
- wash.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(innerWidth,innerHeight)}px at ${x}px ${y}px)`}],{duration:1400,easing:'cubic-bezier(.3,.6,.2,1)'}).onfinish=()=>{apply(e);wash.style.opacity=0};
- [0,220,440].forEach(d=>setTimeout(()=>ripple(x,y,true),d))});
+ const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);inkcv.getAnimations().forEach(a=>a.cancel());inkcv.width=W*dpr;inkcv.height=H*dpr;
+ const c=inkcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);inkcv.style.opacity=1;
+ const bg=dark.matches?e.pal.bgD:e.pal.bgL,ac=dark.matches?e.pal.accD:e.pal.accL,far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.25,T=2400,t0=performance.now();
+ const wv=Array.from({length:4},(_,i)=>({k:2+i*2+(Math.random()<.5?0:1),a:.03+Math.random()*.03,p:Math.random()*6.3,s:(Math.random()-.5)*1.4}));
+ const blob=(r,t,amp)=>{c.beginPath();for(let n=0;n<=90;n++){const th=n/90*Math.PI*2;let f=1;wv.forEach(w=>f+=w.a*amp*Math.sin(w.k*th+w.p+w.s*t));const px=x+Math.cos(th)*r*f,py=y+Math.sin(th)*r*f;n?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.fill()};
+ const end=()=>{inkDone=null;cancelAnimationFrame(inkRaf);apply(e);inkcv.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>{inkcv.style.opacity=0;c.clearRect(0,0,W,H)}};
+ inkDone=end;
+ const f=now=>{const p=Math.min(1,(now-t0)/T),t=(now-t0)/1000,g=(1-Math.cos(Math.PI*p))/2,r=Math.max(4,far*g);c.clearRect(0,0,W,H);
+  c.globalAlpha=1;c.fillStyle=bg;blob(r,t,1.5-p);
+  const ia=.38*Math.pow(1-p,1.4);c.fillStyle=ac;if(ia>.01){c.globalAlpha=ia;blob(Math.max(5,r*.45),t*1.3,2-p)}
+  if(p<.15){c.globalAlpha=.9*(1-p/.15);c.beginPath();c.arc(x,y,4+p*60,0,Math.PI*2);c.fill()} // 처음 떨어지는 한 방울
+  c.globalAlpha=1;if(p<1)inkRaf=requestAnimationFrame(f);else end()};
+ inkRaf=requestAnimationFrame(f)};
+pbs.forEach(b=>b.addEventListener('click',ev=>{const e=yOfE(b.dataset.y);if(e.y===R.dataset.ptYear)return;const r=b.getBoundingClientRect();
+ const x=ev.detail?ev.clientX:r.left+r.width/2,y=ev.detail?ev.clientY:r.top+r.height/2;R.dataset.ptYear=e.y;label(e.y);
+ if(reduce){if(inkDone)inkDone();apply(e);return}
+ drop(x,y,e)}));
 // 표지와 본문 화면 전환
 //  표지 맨 아래에서 더 내리면(휠, 끌기, 아래 화살표) 본문으로, 본문 맨 위에서 새로 올리면 표지로. 넘어가는 동안과 직후의 관성 휠은 무시
 const HT=document.documentElement;let onCover=HT.classList.contains('on-cover'),lock=0,lastW=0,topAt=0,ty0=null,tyTop=false;
