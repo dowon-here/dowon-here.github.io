@@ -29,7 +29,7 @@ export const chapters: Chapter[] = [
       '지금 생성형 AI가 어디까지 쓰일 수 있을지 궁금한 것처럼, 웹개발자로 일하던 당시 제게 그런 가능성을 느끼게 한 기술은 강화학습이었습니다. 더 깊이 공부하고 싶어 일한 지 1년 만에 대학원에 진학했습니다.',
       '여러 기기가 무선 채널을 나눠 쓰는 문제에 강화학습을 적용했고, IEEE Access 논문으로 석사 연구를 마무리했습니다.',
     ],
-    link: { href: '/work/#research', label: '논문 4편 보기' },
+    link: { href: '/work/#research', label: '이 시기의 연구 4개 보기' },
   },
   {
     id: 's3',

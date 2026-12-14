@@ -31,7 +31,7 @@ export const groups: WorkGroup[] = [
         id: "dash",
         year: "2021.09–2022.06",
         title: "래스터 이미지 분석 대시보드",
-        oneLine: "고객사가 만든 분석 알고리즘 여러 개를 작업에 맞는 순서로 실행",
+        oneLine: "고객사가 만든 이미지 변환 알고리즘 여러 개를 작업에 맞는 순서로 실행",
         tech: ["Python", "Django", "JavaScript"],
         href: "/work/dashboard/",
       },
