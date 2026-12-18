@@ -393,7 +393,7 @@ document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>
  if(b.dataset.t==='glow'){glowOn=on;document.body.classList.toggle('fx-glow',on)}else if(b.dataset.t==='ph')document.body.classList.toggle('fx-ph',on);else ringOn=on}));
 
 // 6. 해 바꾸기: 기본정보 취미의 색 견본을 누르면 2000년부터의 팬톤 올해의 색이 모두 펼쳐지고, 하나를 고르면 그해 색으로 바뀐다.
-//  고른 자리에 잉크 한 방울이 떨어져 물에 번지듯 새 바탕색이 천천히 퍼지고, 다 퍼지면 실제 색을 바꾼다. 색 값은 빌드 때 계산해 넣었다(src/lib/pantone.ts)
+//  고른 자리에서 그해 색의 빛이 켜지고 옅은 안개와 함께 새 바탕색이 번지며, 다 퍼지면 실제 색을 바꾼다. 색 값은 빌드 때 계산해 넣었다(src/lib/pantone.ts)
 //  고른 해는 이번 방문 동안 기억하고(sessionStorage), 다른 페이지에서는 Base.astro의 머리 스크립트가 다시 입힌다
 const inkcv=document.getElementById('inkcv'),swBtn=document.getElementById('swBtn'),ptp=document.getElementById('ptp'),pbs=[...ptp.querySelectorAll('button[data-y]')],dark=matchMedia('(prefers-color-scheme: dark)');
 const yOfE=y=>YRS.find(x=>x.y===y)||YRS.find(x=>x.y===BUILT);
@@ -404,39 +404,58 @@ label(R.dataset.ptYear);
 const openP=o=>{ptp.hidden=!o;swBtn.setAttribute('aria-expanded',String(o))};
 swBtn.addEventListener('click',()=>openP(ptp.hidden));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
-// 빛 번짐: 고른 자리에 그해 색의 빛이 켜지고, 그 빛을 따라 새 바탕색이 둥글게 퍼진다.
-//  가운데는 그해 색을 흰빛에 섞은 밝은 빛이고, 다 퍼지면 빛은 잦아든다(빛줄기는 사용자 요청으로 뺌, 2026-12-14).
-//  바탕은 거의 둥글게 아주 살짝만 일렁이고, 가장자리는 바깥으로 갈수록 투명해 경계선이 보이지 않는다.
-//  맨 위 띠는 반투명이라 번짐 그림이 비치지 않으므로, 번짐이 띠에 닿을 때부터 다 덮을 때까지 띠 색도 함께 바꾼다.
+// 색 바뀜 효과(광원+색 안개): 고른 자리에서 밝은 심지가 켜지고 그해 색 빛무리와 흐린 빛가루가 바탕에 녹듯 퍼진다.
+//  새 바탕은 넓고 흐린 가장자리로 번지고, 그 앞쪽을 따라 옅은 그해 색 안개 덩이가 은은하게 흘러가다 사라진다.
+//  광원, 색 안개와 섞은 판을 견주어 이것으로 정함(2026-12-18, 비교 시안은 site의 fx-compare 가지).
+//  T(걸리는 시간), hit(p,x,y)(그 시점에 그 점이 새 바탕으로 덮였는지), draw(p,t)(한 장면).
+//  맨 위 띠는 반투명이라 번짐이 비치지 않으므로 hit으로 띠가 덮이기 시작하는 때와 다 덮이는 때를 재어 그동안 띠 색을 바꾸고,
 //  끝에 색 값을 바꿀 때는 글자색, 선색도 잠깐 부드럽게 넘어가게 한다(html.pt-fade)
 let inkRaf=0,inkDone=null;
 const bar=document.querySelector('.bar.hb');
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixC=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')},rgba=(h,a)=>'rgba('+hx(h).join(',')+','+a+')';
-const pOf=g=>Math.acos(1-2*Math.min(1,Math.max(0,g)))/Math.PI; // 퍼진 정도 g에 이르는 시점(0~1)
-const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 번짐이 끝나기 전에 또 고르면 앞의 색을 바로 입힌다
+const cl=q=>Math.min(1,Math.max(0,q)),io=q=>(1-Math.cos(Math.PI*cl(q)))/2;
+const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 효과가 끝나기 전에 또 고르면 앞의 색을 바로 입힌다
  R.style.setProperty('--accL',e.pal.accL);R.style.setProperty('--accD',e.pal.accD);
  const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);inkcv.getAnimations().forEach(a=>a.cancel());inkcv.width=W*dpr;inkcv.height=H*dpr;
  const c=inkcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);inkcv.style.opacity=1;
- const dk=dark.matches,bg=dk?e.pal.bgD:e.pal.bgL,ac=dk?e.pal.accD:e.pal.accL,glow=mixC(ac,'#ffffff',dk?.35:.55),far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.3,T=2600,t0=performance.now();
+ const dk=dark.matches,bg=dk?e.pal.bgD:e.pal.bgL,ac=dk?e.pal.accD:e.pal.accL,glow=mixC(ac,'#ffffff',dk?.35:.55),tint=mixC(ac,bg,.55),far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.3,t0=performance.now();
  const wv=Array.from({length:3},(_,i)=>({k:3+i*2,a:.008+Math.random()*.008,p:Math.random()*6.3,s:(Math.random()-.5)*.8}));
  const path=(r,t)=>{c.beginPath();for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;let f=1;wv.forEach(w=>f+=w.a*Math.sin(w.k*th+w.p+w.s*t));const px=x+Math.cos(th)*r*f,py=y+Math.sin(th)*r*f;n?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()};
- // 위 띠: 번짐의 채워진 부분(반지름의 72%)이 띠 아래 끝에 닿는 때부터 띠 맨 끝까지 덮는 때까지 띠 색을 바꾼다
- const bh=bar.getBoundingClientRect().bottom,dy=Math.max(0,y-bh),pA=pOf(dy/(far*.72)),pB=pOf(Math.hypot(Math.max(x,W-x),y)/(far*.72));let barOn=false;
+ const dist=(px,py)=>Math.hypot(px-x,py-y);
+ const ss=(a0,b0,q)=>{q=cl((q-a0)/(b0-a0));return q*q*(3-2*q)};
+ // 광원 조각: 심지(처음에 확 켜졌다 숨 쉬듯 일렁임), 빛무리, 빛가루.
+ //  빛가루는 크고 흐린 알갱이로 옅게 두어 점이 도드라지지 않고 바탕색에 녹아들게 한다(낮 화면은 바탕 쪽으로 섞은 색)
+ const core=mixC(ac,'#ffffff',dk?.6:.85),halo=dk?glow:mixC(ac,'#ffffff',.38),dust=dk?glow:mixC(mixC(ac,'#ffffff',.35),bg,.3);
+ const sp=Array.from({length:W<700?16:26},()=>({a:Math.random()*Math.PI*2,v:.16+Math.random()*.44,z:2.4+Math.random()*2.6,d:Math.random()*.16,w:Math.random()*6.3}));
+ const light=(p,t,A,r,hs)=>{if(A<=.01)return;c.globalCompositeOperation=dk?'lighter':'source-over';
+  const hr=Math.max(70,r*hs),g2=c.createRadialGradient(x,y,0,x,y,hr);g2.addColorStop(0,rgba(halo,(dk?.5:.42)*A));g2.addColorStop(.4,rgba(halo,(dk?.2:.16)*A));g2.addColorStop(1,rgba(halo,0));c.fillStyle=g2;c.beginPath();c.arc(x,y,hr,0,Math.PI*2);c.fill();
+  const cr=(24+cl(p/.06)*42)*(1+.07*Math.sin(t*5)),g3=c.createRadialGradient(x,y,0,x,y,cr);g3.addColorStop(0,rgba(core,(dk?.7:.95)*A));g3.addColorStop(.35,rgba(dk?core:halo,(dk?.35:.5)*A));g3.addColorStop(1,rgba(core,0));c.fillStyle=g3;c.beginPath();c.arc(x,y,cr,0,Math.PI*2);c.fill();
+  sp.forEach(o=>{const q=cl((p-o.d)/.8);if(q<=0||q>=1)return;const dd=far*o.v*(1-Math.pow(1-q,2.2)),an=o.a+Math.sin(t+o.w)*.06,sx=x+Math.cos(an)*dd,sy=y+Math.sin(an)*dd,
+   al=Math.sin(Math.PI*q)*(1-.4*q)*(.8+.2*Math.sin(t*2.6+o.w))*(dk?.32:.3),zr=o.z*(4+3*q),g=c.createRadialGradient(sx,sy,0,sx,sy,zr);
+   g.addColorStop(0,rgba(dust,al));g.addColorStop(.45,rgba(dust,al*.35));g.addColorStop(1,rgba(dust,0));c.fillStyle=g;c.beginPath();c.arc(sx,sy,zr,0,Math.PI*2);c.fill()});
+  c.globalCompositeOperation='source-over'};
+ // 색 안개 조각: 넓고 흐린 가장자리로 번지는 새 바탕, 그 앞쪽을 따라 흘러가는 둥근 안개 덩이.
+ //  안개는 크고 가장자리를 흐리게, 진하기는 옅게 두어 도드라지지 않고 은은하게 번지다 사라진다
+ const FR=far/1.3*2.4,RB=p=>Math.max(4,FR*io(p));
+ const fog=(r,t)=>{const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,bg);gr.addColorStop(.45,bg);gr.addColorStop(.72,rgba(bg,.5));gr.addColorStop(1,rgba(bg,0));c.fillStyle=gr;path(r,t);c.fill()};
+ const aCols=dk?[glow,tint,mixC(bg,'#ffffff',.12),mixC(ac,bg,.25),glow,tint,mixC(ac,'#ffffff',.4)]:[mixC(ac,'#ffffff',.3),mixC(ac,bg,.4),mixC(bg,'#ffffff',.6),mixC(ac,bg,.2),mixC(ac,'#ffffff',.45),mixC(ac,bg,.5),mixC(ac,'#ffffff',.2)];
+ const aur=aCols.map((col,i)=>({col,a:i/aCols.length*Math.PI*2+Math.random()*.7,f:.5+Math.random()*.45,rm:.18+Math.random()*.12,ph:Math.random()*6.3,sp:.35+Math.random()*.4}));
+ const aurora=(r,A,t)=>{if(A<=.01||r<20)return;c.globalCompositeOperation=dk?'lighter':'source-over';
+  aur.forEach(o=>{const an=o.a+Math.sin(t*o.sp+o.ph)*.45,d=r*o.f*.8,ox=x+Math.cos(an)*d,oy=y+Math.sin(an)*d*.85,rr=Math.max(14,r*o.rm+50),sh=.75+.25*Math.sin(t*1.3+o.ph),al=(dk?.17:.3)*A*sh,g=c.createRadialGradient(ox,oy,0,ox,oy,rr);
+   g.addColorStop(0,rgba(o.col,al));g.addColorStop(.55,rgba(o.col,al*.4));g.addColorStop(1,rgba(o.col,0));c.fillStyle=g;c.beginPath();c.arc(ox,oy,rr,0,Math.PI*2);c.fill()});
+  c.globalCompositeOperation='source-over'};
+ const aA=p=>ss(0,.2,p)*(1-ss(.35,1,p)); // 안개는 천천히 떠올라 서서히 사라진다
+ const fx={T:3200,hit:(p,px,py)=>dist(px,py)<=RB(p)*.46,draw(p,t){const r=RB(p);fog(r,t);aurora(r,aA(p)*.85,t);light(p,t,cl(p/.08)*Math.pow(1-p,1.3),r,.5)}};
+ // 위 띠: 띠 아래 끝(누른 자리 바로 위)이 덮이는 때부터 띠 양 끝이 다 덮이는 때까지 띠 색을 바꾼다
+ const bh=bar.getBoundingClientRect().bottom,firstP=test=>{for(let n=0;n<=100;n++)if(test(n/100))return n/100;return 1};
+ const pA=firstP(q=>fx.hit(q,cl(x/W)*W,bh)),pB=Math.max(pA,firstP(q=>fx.hit(q,0,0)&&fx.hit(q,W,0)));let barOn=false;
  const end=()=>{inkDone=null;cancelAnimationFrame(inkRaf);R.classList.add('pt-fade');apply(e);bar.style.transition=bar.style.backgroundColor='';
   setTimeout(()=>R.classList.remove('pt-fade'),800);
   inkcv.animate([{opacity:1},{opacity:0}],{duration:700,easing:'ease-out'}).onfinish=()=>{inkcv.style.opacity=0;c.clearRect(0,0,W,H)}};
  inkDone=end;
- const f=now=>{const p=Math.min(1,(now-t0)/T),t=(now-t0)/1000,g=(1-Math.cos(Math.PI*p))/2,r=Math.max(3,far*g);c.clearRect(0,0,W,H);
-  if(!barOn&&p>=pA){barOn=true;bar.style.transition=`background-color ${Math.max(300,(pB-pA)*T)}ms ease-out`;bar.style.backgroundColor=`color-mix(in oklab,${bg} 86%,transparent)`}
-  // 새 바탕색: 안쪽은 채우고 바깥 가장자리 쪽으로 갈수록 투명하게
-  let gr=c.createRadialGradient(x,y,0,x,y,r*1.08);gr.addColorStop(0,bg);gr.addColorStop(.72,bg);gr.addColorStop(1,rgba(bg,0));
-  c.fillStyle=gr;path(r*1.08,t);c.fill();
-  // 빛: 처음에 빠르게 켜졌다가 퍼지는 동안 천천히 잦아든다
-  const A=Math.min(1,p/.1)*Math.pow(1-p,1.3);
-  if(A>.01){const lr=Math.max(40,r*.55+50);
-   gr=c.createRadialGradient(x,y,0,x,y,lr);gr.addColorStop(0,rgba(glow,.85*A));gr.addColorStop(.25,rgba(glow,.4*A));gr.addColorStop(1,rgba(glow,0));
-   c.fillStyle=gr;c.beginPath();c.arc(x,y,lr,0,Math.PI*2);c.fill();
-   }
+ const f=now=>{const p=Math.min(1,(now-t0)/fx.T),t=(now-t0)/1000;c.clearRect(0,0,W,H);
+  if(!barOn&&p>=pA){barOn=true;bar.style.transition=`background-color ${Math.max(300,(pB-pA)*fx.T)}ms ease-out`;bar.style.backgroundColor=`color-mix(in oklab,${bg} 86%,transparent)`}
+  fx.draw(p,t);
   if(p<1)inkRaf=requestAnimationFrame(f);else end()};
  inkRaf=requestAnimationFrame(f)};
 pbs.forEach(b=>b.addEventListener('click',ev=>{const e=yOfE(b.dataset.y);if(e.y===R.dataset.ptYear)return;const r=b.getBoundingClientRect();
