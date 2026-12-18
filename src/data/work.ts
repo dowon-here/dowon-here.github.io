@@ -189,7 +189,7 @@ export const groups: WorkGroup[] = [
       },
       {
         id: "game",
-        year: "2026",
+        year: "2026.11",
         title: "판화 경비대",
         oneLine: "자리를 비운 사이 전리품이 쌓이는 방치형 게임 시제품",
         tech: ["JavaScript", "Codex"],
