@@ -1,86 +1,113 @@
 ---
-// LoRa 상세 첫 그림: 정보의 나이(AoI)가 무엇이고, 보내는 방법에 따라 어떻게 달라지는지 보여 주는 개념도(2026-12-18 다시 그림).
-// 같은 기기가 바로 보낼 때(SF12)와 릴레이를 거칠 때(SF7)의 나이 변화를 위아래로 놓고, 번호 설명을 붙인다.
-// 수치는 설명용으로 고른 값이며 논문의 실험 값이 아니다. 넓은 판과 세로 판을 함께 굽고, 칸 폭에 따라 하나만 보인다(base.css의 .fig).
-type Send = [start: number, end: number, ok: boolean];
-const T = 100;
-// 바로 보내기: 한 번에 14씩 걸리고, 둘째 전송은 충돌로 실패
-const direct: Send[] = [[2, 16, true], [16, 30, false], [30, 44, true], [44, 58, true], [58, 72, true], [72, 86, true], [86, 100, true]];
-// 릴레이 거치기: 짧게 보내 6 만에 도착하고, 7마다 하나씩
-const relay: Send[] = Array.from({ length: 14 }, (_, i) => [i * 7, i * 7 + 6, true] as Send).filter((s) => s[1] <= T);
+// LoRa 상세 첫 그림: 정보의 나이(AoI)를 처음 보는 사람도 알 수 있게, 센서가 잰 값이 관제실 화면에 "측정 후 몇 초"로 보이는 장면으로 그린다(2026-12-18 다시 그림).
+// ① 멀리 바로 보낼 때와 ② 가까운 릴레이를 거칠 때를 위아래로 놓고, 재생하면 편지가 오가며 화면의 "측정 후" 시간이 늘고 줄어든다.
+// 시간표와 계산은 aoi-sim.ts. 넓은 판과 세로 판을 함께 굽고, 칸 폭에 따라 하나만 보인다(base.css의 .fig).
+import { direct, other, relay, age, moving, along, SNAP, MAX_AGE, type Trip } from './aoi-sim';
 
-// 나이는 시간이 가면 1씩 늘고, 도착하면 (도착 시각 - 만든 시각)으로 떨어진다
-const ageLine = (sends: Send[], a0: number) => {
-  const pts: [number, number][] = [[0, a0]];
-  let t = 0, a = a0;
-  sends.filter((s) => s[2]).forEach(([s, e]) => { a += e - t; pts.push([e, a]); a = e - s; pts.push([e, a]); t = e; });
-  pts.push([T, a + T - t]);
-  // 평균: 구간마다 사다리꼴 넓이
-  let area = 0;
-  for (let i = 1; i < pts.length; i++) area += ((pts[i][1] + pts[i - 1][1]) / 2) * (pts[i][0] - pts[i - 1][0]);
-  return { pts, avg: area / T };
+type P = [number, number];
+const t = (s: string, x: number, y: number, st = '') => `<text x="${x}" y="${y}"${st ? ` style="${st}"` : ''}>${s}</text>`;
+const sensor = (x: number, y: number, label: string, dim = false) =>
+  `<circle cx="${x}" cy="${y}" r="13" fill="${dim ? 'var(--box)' : 'var(--ink)'}" stroke="${dim ? 'var(--sub)' : 'var(--ink)'}" stroke-width="1.5"/>` + t(label, x, y + 32, `text-anchor:middle;font-size:13px;${dim ? 'fill:var(--sub)' : ''}`);
+const relayBox = (x: number, y: number) => `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` + t('릴레이', x, y + 32, 'text-anchor:middle;font-size:13px');
+const gateway = (x: number, y: number) =>
+  `<path d="M${x} ${y - 16} V${y + 14} M${x - 11} ${y + 14} L${x} ${y - 2} L${x + 11} ${y + 14}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${x - 9} ${y - 22} a12 12 0 0 1 18 0 M${x - 15} ${y - 28} a20 20 0 0 1 30 0" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` +
+  t('게이트웨이', x, y + 32, 'text-anchor:middle;font-size:13px');
+const route = (pts: P[], dim = false) => `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${dim ? 'var(--line)' : 'var(--mid)'}" stroke-width="2" stroke-dasharray="6 5"/>`;
+// 측정값을 담은 편지. 정지 화면에서는 SNAP 시각의 자리에 둔다
+const env = (id: string, pts: P[], trips: Trip[], dim = false) => {
+  const m = moving(trips, SNAP), [x, y] = m ? along(pts, m.frac) : pts[0];
+  return `<g data-env="${id}" data-pts="${pts.map((p) => p.join(',')).join(' ')}" transform="translate(${x} ${y})"${m ? '' : ' visibility="hidden"'}><rect x="-11" y="-8" width="22" height="16" fill="${dim ? 'var(--box)' : 'var(--acc)'}" stroke="${dim ? 'var(--sub)' : 'var(--ink)'}" stroke-width="1.5"/><path d="M-11 -8 L0 1 L11 -8" fill="none" stroke="${dim ? 'var(--sub)' : 'var(--ink)'}" stroke-width="1.2"/></g>`;
 };
-const A = ageLine(direct, 10), B = ageLine(relay, 10);
-const MAX = 44;
-
-type Box = { x0: number; x1: number; base: number; h: number };
-const row = (b: Box, title: string, sends: Send[], line: typeof A, marks: [number, number, number][]) => {
-  const X = (t: number) => b.x0 + ((b.x1 - b.x0) * t) / T;
-  const Y = (v: number) => b.base - (b.h * v) / MAX;
-  let s = `<text x="${b.x0}" y="${b.base - b.h - 14}" style="font-weight:800">${title}</text>`;
-  s += `<line x1="${b.x0}" y1="${b.base - b.h}" x2="${b.x0}" y2="${b.base}" stroke="var(--mid)"/><line x1="${b.x0}" y1="${b.base}" x2="${b.x1}" y2="${b.base}" stroke="var(--mid)"/>`;
-  // 평균
-  s += `<line x1="${b.x0}" y1="${Y(line.avg)}" x2="${b.x1}" y2="${Y(line.avg)}" stroke="var(--sub)" stroke-dasharray="4 4"/><text x="${b.x1 + 6}" y="${Y(line.avg) + 4}" style="fill:var(--sub);font-size:12px">평균</text>`;
-  // 나이
-  s += `<polyline points="${line.pts.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
-  // 전송 중 막대. 실패한 전송은 빈 막대와 X
-  sends.forEach(([a, e, ok]) => {
-    const x = X(a) + 1, w = X(e) - X(a) - 2, y = b.base + 6;
-    s += ok ? `<rect x="${x}" y="${y}" width="${w}" height="7" fill="var(--mid)"/>` : `<rect x="${x}" y="${y}" width="${w}" height="7" fill="none" stroke="var(--mid)" stroke-dasharray="3 2"/>`;
-    if (!ok) { const cx = X(e), cy = y + 3.5; s += `<path d="M${cx - 5},${cy - 5}L${cx + 5},${cy + 5}M${cx + 5},${cy - 5}L${cx - 5},${cy + 5}" stroke="var(--ink)" stroke-width="2"/>`; }
-  });
-  // 번호 표시 [번호, 시각, 나이]
-  marks.forEach(([n, t, v]) => { s += num(n, X(t), Y(v)); });
-  return s;
+// 관제실 화면: 지금 보이는 값이 잰 지 몇 초 지났는지와 그 길이의 막대
+const screen = (id: string, x: number, y: number, w: number, h: number, trips: Trip[], big: number) => {
+  const a = age(trips, SNAP), bw = w - 24;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` +
+    t('관제실 화면', x + 12, y + 19, 'fill:var(--sub);font-size:12px') +
+    `<text data-age="${id}" x="${x + 12}" y="${y + 19 + big + 4}" style="font-size:${big}px;font-weight:800">측정 후 ${Math.floor(a)}초</text>` +
+    `<rect x="${x + 12}" y="${y + h - 16}" width="${bw}" height="6" fill="var(--line)"/><rect data-bar="${id}" data-w="${bw}" x="${x + 12}" y="${y + h - 16}" width="${(bw * Math.min(a, MAX_AGE)) / MAX_AGE}" height="6" fill="var(--ink)"/>`;
 };
-const num = (n: number, x: number, y: number) => `<circle cx="${x}" cy="${y}" r="10" fill="var(--ink)"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" style="fill:var(--bg);font-size:12px;font-weight:800">${n}</text>`;
-// 번호 설명. 줄 수만큼 내려 쌓고 설명 사이에 gap만큼 띄운다
-const notes = (x: number, y: number, gap: number, lines: string[][]) => {
-  let yy = y;
-  return lines.map((ls, i) => { const s = num(i + 1, x + 10, yy - 4) + ls.map((l, j) => `<text x="${x + 28}" y="${yy + j * 19}">${l}</text>`).join(''); yy += ls.length * 19 + gap; return s; }).join('');
-};
-const legend = (x: number, y: number, axis = true) => `<rect x="${x}" y="${y - 8}" width="22" height="7" fill="var(--mid)"/><text x="${x + 28}" y="${y}" style="fill:var(--sub);font-size:12px">전송 중</text><rect x="${x + 86}" y="${y - 8}" width="22" height="7" fill="none" stroke="var(--mid)" stroke-dasharray="3 2"/><text x="${x + 114}" y="${y}" style="fill:var(--sub);font-size:12px">충돌로 실패</text>${axis ? `<text x="${x + 196}" y="${y}" style="fill:var(--sub);font-size:12px">세로: 정보의 나이, 가로: 시간</text>` : ''}`;
+const clash = (x: number, y: number) => `<text data-clash x="${x}" y="${y}" text-anchor="middle" style="font-size:13px;font-weight:800" visibility="hidden">✕ 겹쳐서 다시 보냄</text>`;
+const arrow = (x1: number, x2: number, y: number) => `<path d="M${x1} ${y} H${x2}" stroke="var(--ink)" stroke-width="1.5"/><path d="M${x2 - 6} ${y - 5} L${x2 + 2} ${y} L${x2 - 6} ${y + 5}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
 
-const tA = '멀어서 바로 보내면: 높은 SF(SF12)라 한 번에 오래 걸림';
-const tB = '가까운 릴레이를 거치면: 낮은 SF(SF7)로 짧게 보냄';
-// 번호 자리: 1 오르는 중, 2 떨어진 뒤, 3 충돌 뒤 가장 높은 곳, 4 릴레이 줄
-const mA: [number, number, number][] = [[1, 8, 25], [2, 19, 8], [3, 48, 40]];
+// 넓은 판 900×430
+let wide = t('정보의 나이(AoI)', 20, 30, 'font-size:17px;font-weight:800') +
+  t('관제실 화면에 보이는 값이 측정된 지 얼마나 지났는지입니다. 새 값이 도착하면 줄고, 도착하지 않는 동안 계속 늘어납니다.', 20, 56, 'font-size:14px') +
+  `<path d="M20 76 H880" stroke="var(--line)"/>`;
+wide += t('① 멀리 있는 게이트웨이로 바로 보낼 때', 20, 104, 'font-size:15px;font-weight:800') +
+  t('멀리 한 번에 보내려면 천천히 보내야 해서(높은 SF) 오래 걸리고, 다른 센서와 동시에 보내 겹치면 다시 보냅니다.', 20, 126, 'font-size:13px;fill:var(--sub)');
+const w1: P[] = [[60, 186], [560, 186]], wo: P[] = [[300, 222], [548, 192]];
+wide += route(w1) + route(wo, true) + sensor(60, 186, '센서') + sensor(300, 222, '다른 센서', true) + gateway(560, 186) + clash(560, 150) + arrow(584, 632, 186);
+wide += screen('1', 640, 150, 240, 80, direct, 22) + env('o', wo, other, true) + env('1', w1, direct);
+wide += `<path d="M20 262 H880" stroke="var(--line)"/>`;
+wide += t('② 가까운 릴레이를 거칠 때', 20, 290, 'font-size:15px;font-weight:800') +
+  t('거리를 나눠 짧게 보내면 빠르게 보낼 수 있어(낮은 SF), 새 값이 자주 도착합니다.', 20, 312, 'font-size:13px;fill:var(--sub)');
+const w2: P[] = [[60, 370], [310, 370], [560, 370]];
+wide += route(w2) + sensor(60, 370, '센서') + relayBox(310, 370) + gateway(560, 370) + arrow(584, 632, 370);
+wide += screen('2', 640, 334, 240, 80, relay, 22) + env('2', w2, relay);
 
-// 넓은 판 900×420: 왼쪽 그래프 둘, 오른쪽 번호 설명
-let wide = row({ x0: 24, x1: 560, base: 170, h: 110 }, tA, direct, A, mA);
-wide += row({ x0: 24, x1: 560, base: 360, h: 110 }, tB, relay, B, [[4, 50, 20]]);
-wide += legend(24, 404);
-wide += notes(620, 56, 44, [
-  ['새 정보가 도착하지 않는 동안', '나이는 계속 늘어납니다.'],
-  ['패킷이 도착하면 그 패킷이', '만들어진 뒤 걸린 시간으로', '떨어집니다.'],
-  ['같은 SF로 동시에 보내 충돌하면', '다음 도착까지 더 늘어납니다.'],
-  ['짧게 보내 자주 도착하므로', '평균 나이가 낮습니다.'],
-]);
+// 세로 판 360×640
+let tall = t('정보의 나이(AoI)', 14, 26, 'font-size:16px;font-weight:800') +
+  t('관제실 화면에 보이는 값이 측정된 지', 14, 52, 'font-size:14px') + t('얼마나 지났는지입니다. 새 값이 도착하면', 14, 72, 'font-size:14px') + t('줄고, 도착하지 않는 동안 계속 늘어납니다.', 14, 92, 'font-size:14px') +
+  `<path d="M14 110 H346" stroke="var(--line)"/>`;
+tall += t('① 멀리 바로 보낼 때', 14, 138, 'font-size:15px;font-weight:800') +
+  t('천천히 보내야 해서(높은 SF) 오래 걸리고,', 14, 160, 'font-size:13px;fill:var(--sub)') + t('다른 센서와 겹치면 다시 보냅니다.', 14, 179, 'font-size:13px;fill:var(--sub)');
+const t1: P[] = [[34, 232], [318, 232]], to: P[] = [[176, 262], [312, 238]];
+tall += route(t1) + route(to, true) + sensor(34, 232, '센서') + sensor(176, 262, '다른 센서', true) + gateway(318, 232) + clash(240, 204);
+tall += screen('1', 14, 300, 332, 68, direct, 20) + env('o', to, other, true) + env('1', t1, direct);
+tall += `<path d="M14 392 H346" stroke="var(--line)"/>`;
+tall += t('② 가까운 릴레이를 거칠 때', 14, 420, 'font-size:15px;font-weight:800') +
+  t('거리를 나눠 빠르게 보낼 수 있어(낮은 SF),', 14, 442, 'font-size:13px;fill:var(--sub)') + t('새 값이 자주 도착합니다.', 14, 461, 'font-size:13px;fill:var(--sub)');
+const t2: P[] = [[34, 510], [176, 510], [318, 510]];
+tall += route(t2) + sensor(34, 510, '센서') + relayBox(176, 510) + gateway(318, 510);
+tall += screen('2', 14, 562, 332, 68, relay, 20) + env('2', t2, relay);
 
-// 세로 판 360×590: 위 그래프 둘, 아래 번호 설명
-let tall = row({ x0: 14, x1: 314, base: 150, h: 96 }, '바로 보낼 때: SF12, 오래 걸림', direct, A, mA);
-tall += row({ x0: 14, x1: 314, base: 320, h: 96 }, '릴레이를 거칠 때: SF7, 짧게', relay, B, [[4, 50, 20]]);
-tall += legend(14, 362, false) + `<text x="14" y="384" style="fill:var(--sub);font-size:12px">세로: 정보의 나이, 가로: 시간</text>`;
-tall += notes(14, 428, 22, [
-  ['새 정보가 오지 않는 동안 나이가 늘어납니다.'],
-  ['패킷이 도착하면 만들어진 뒤', '걸린 시간으로 떨어집니다.'],
-  ['충돌하면 다음 도착까지 더 늘어납니다.'],
-  ['짧게 보내 자주 도착해 평균이 낮습니다.'],
-]);
-
-const label = '같은 기기의 정보 나이 변화를 두 방법으로 비교한 개념도. 위: 멀어서 높은 SF로 바로 보내면 한 번에 오래 걸리고, 충돌하면 나이가 크게 쌓인다. 아래: 가까운 릴레이를 거쳐 낮은 SF로 보내면 자주 도착해 평균 나이가 낮다.';
+const label = '정보의 나이를 설명하는 그림. 센서가 잰 값을 관제실 화면까지 보낼 때, 위는 멀리 있는 게이트웨이로 바로 보내 오래 걸리고 다른 센서와 겹치면 다시 보내서 화면의 값이 측정 후 22초로 오래되어 있다. 아래는 가까운 릴레이를 거쳐 빠르게 보내 화면의 값이 측정 후 4초로 최근 것이다.';
 ---
 <div class="fig aoi-fig">
-  <svg class="wide" viewBox="0 0 900 420" role="img" aria-label={label} set:html={wide}></svg>
-  <svg class="tall" viewBox="0 0 360 590" role="img" aria-label={label} set:html={tall}></svg>
+  <svg class="wide" viewBox="0 0 900 430" role="img" aria-label={label} set:html={wide}></svg>
+  <svg class="tall" viewBox="0 0 360 640" role="img" aria-label={label} set:html={tall}></svg>
 </div>
+<div class="ctl"><button type="button" id="runAoi">재생</button><span class="sub" id="aoiMsg" aria-live="polite">재생을 누르면 30초 동안 측정값이 오가며 화면의 "측정 후" 시간이 어떻게 바뀌는지 보여 줍니다.</span></div>
+
+<script>
+  import { direct, other, relay, age, avgAge, moving, along, SIM, MAX_AGE, type Trip } from './aoi-sim';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const msg = document.getElementById('aoiMsg')!;
+  const all = <T extends Element>(sel: string) => document.querySelectorAll<T>('.aoi-fig ' + sel);
+  const lanes: [string, Trip[]][] = [['1', direct], ['o', other], ['2', relay]];
+  const REAL = 10000; // 그림 속 30초를 10초에 보여 준다
+
+  const draw = (t: number) => {
+    lanes.forEach(([id, trips]) => {
+      all<SVGGElement>(`[data-env="${id}"]`).forEach((g) => {
+        const m = moving(trips, t);
+        g.setAttribute('visibility', m ? 'visible' : 'hidden');
+        if (!m) return;
+        const pts = g.dataset.pts!.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+        const [x, y] = along(pts, m.frac);
+        g.setAttribute('transform', `translate(${x} ${y})`);
+      });
+      if (id === 'o') return;
+      const a = age(trips, t);
+      all(`[data-age="${id}"]`).forEach((e) => (e.textContent = `측정 후 ${Math.floor(a)}초`));
+      all<SVGRectElement>(`[data-bar="${id}"]`).forEach((b) => b.setAttribute('width', String((Number(b.dataset.w) * Math.min(a, MAX_AGE)) / MAX_AGE)));
+    });
+    // 첫 전송이 끝나는 9초에 두 센서의 값이 겹쳐 실패했다고 잠깐 알린다
+    all('[data-clash]').forEach((e) => e.setAttribute('visibility', t >= 9 && t < 12 ? 'visible' : 'hidden'));
+  };
+  const done = () => { msg.textContent = `30초 동안 화면 값의 평균 나이: ① 바로 보낼 때 ${Math.round(avgAge(direct))}초, ② 릴레이를 거칠 때 ${Math.round(avgAge(relay))}초(예시 값).`; };
+
+  let raf = 0;
+  document.getElementById('runAoi')!.addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    if (reduce) { draw(SIM); done(); return; }
+    msg.textContent = '재생 중입니다.';
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(SIM, ((now - t0) / REAL) * SIM);
+      draw(t);
+      if (t < SIM) raf = requestAnimationFrame(step); else done();
+    };
+    raf = requestAnimationFrame(step);
+  });
+</script>
