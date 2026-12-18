@@ -7,7 +7,6 @@ import { Image } from 'astro:assets';
 import '../../styles/base.css';
 import '../../styles/theme.css';
 import Dashboard from '../../components/figures/Dashboard.astro';
-import Lora from '../../components/figures/Lora.astro';
 import CountCompare from '../../components/figures/CountCompare.astro';
 import photo from '../../assets/photo.jpg';
 import deckImg from '../../assets/deck-p17.jpg';
@@ -143,7 +142,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
       <h2 class="pt-title">LoRa 릴레이망의 정보 최신성(AoI) 강화학습</h2>
       <div class="ov">
         <div class="ov-text">
-          <p class="lead2">여러 IoT 기기가 릴레이를 거쳐 데이터를 보내면, 도착한 정보가 이미 오래된 것일 수 있습니다. 릴레이를 거칠지, 어떤 전송속도(SF)로 보낼지 Q-learning으로 골라 정보의 나이(AoI)를 줄이는 연구입니다.</p>
+          <p class="lead2">여러 IoT 기기가 릴레이를 거쳐 데이터를 보내면, 도착한 정보가 이미 오래된 것일 수 있습니다. 릴레이를 거칠지, 어떤 확산 인자(SF)로 보낼지 Q-learning으로 골라 정보의 나이(AoI)를 줄이는 연구입니다.</p>
           <dl class="facts2">
             <dt>맡은 일</dt><dd>알고리즘 설계, 시뮬레이터 구축, 논문 작성(제1저자)</dd>
             <dt>기술</dt><dd>Python, Q-learning</dd>
@@ -157,7 +156,7 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
         {loraEnv && (
           <figure class="ov-fig paper">
             <div class="pimg"><Image src={loraEnv} alt="" widths={[900]} sizes="420px" /></div>
-            <figcaption>논문 그림 3. 기기마다 게이트웨이로 바로 보낼지(초록 선), 릴레이를 거칠지(파란 선)와 전송속도를 함께 고릅니다.</figcaption>
+            <figcaption>논문 그림 3. 기기마다 게이트웨이로 바로 보낼지(초록 선), 릴레이를 거칠지(파란 선)와 SF를 함께 고릅니다.</figcaption>
           </figure>
         )}
       </div>
@@ -169,14 +168,14 @@ const docTitle = blind ? '포트폴리오' : `${name} 포트폴리오`;
       <h2 class="st">두 결정을 하나의 행동으로 묶기</h2>
       <div class="bd">
       <div class="core">
-        <div class="core-fig wide"><Lora /></div>
+        <div class="core-fig wide"><figure class="fig"><img src="/fig/lora-action.svg" width="660" height="564" alt="릴레이 여부와 SF를 12칸 행동 하나로 묶은 표" /></figure></div>
         <div class="core-text">
           <h4>문제</h4>
-          <p>릴레이 선택과 전송속도 선택을 따로 학습시키자 수렴하지 않았습니다.</p>
+          <p>릴레이 선택과 SF 선택을 따로 학습시키자 수렴하지 않았습니다.</p>
           <h4>원인</h4>
-          <p>쓸 수 있는 전송속도가 릴레이에 따라 달라진다는 점을 확인했습니다.</p>
+          <p>쓸 수 있는 SF가 릴레이에 따라 달라진다는 점을 확인했습니다.</p>
           <h4>해결</h4>
-          <p>릴레이와 전송속도를 한 번에 고르는 하나의 행동으로 묶었습니다.</p>
+          <p>릴레이와 SF를 한 번에 고르는 하나의 행동으로 묶었습니다.</p>
         </div>
       </div>
       </div>

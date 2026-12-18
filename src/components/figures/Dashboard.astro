@@ -1,112 +1,155 @@
 ---
-// 대시보드 재구성 그림. 와이어의 그리는 코드를 빌드 때 실행해 SVG로 굽는다.
-// 실제 화면처럼 캔버스 옆(세로 판은 아래) 한 자리에 알고리즘 목록이 있고, 실행을 누르면 그 자리가 작업 현황으로 바뀐다.
-// 연결선 순서대로 진행하고, 입력이 둘인 D는 두 결과가 모두 올 때까지 기다린다.
+// 대시보드 상세 그림(2026-12-18 다시 그림). 해도사 발표에 쓴 대시보드 그림의 모양(창 머리, 실행 단추, 점 격자 캔버스, 대분류와 중분류 목록)을 따르고,
+// 동작은 당시 화면과 대조한 결과(design.md 2026-12-06)를 지킨다: 연결선은 직각, 입력이 둘인 블록은 입력 자리 두 개, 실행하면 목록 자리가 작업 현황으로 바뀜.
+// 처음에는 변환 D를 목록에서 끄는 중인 모습이고, 재생을 누르면 D를 놓고 잇는 것부터 실행이 끝날 때까지 차례로 보여 준다.
 // 넓은 판과 세로 판을 함께 굽고, 그림 칸 폭에 따라 하나만 보인다(base.css의 .fig).
 type Pos = { x: number; y: number };
-const names: Record<string, string> = { data: '데이터', a: '알고리즘 A', b: '알고리즘 B', c: '알고리즘 C', d: '알고리즘 D' };
+const names: Record<string, string> = { data: '데이터', a: '변환 A', b: '변환 B', c: '변환 C', d: '변환 D' };
 const order = ['data', 'a', 'b', 'c', 'd'];
-// [시작, 끝, 끝 노드의 입력 자리]. D는 입력이 두 개라 C는 첫째, B는 둘째 자리로 들어간다
-const edges: [string, string, number][] = [['data', 'a', 0], ['data', 'b', 0], ['a', 'c', 0], ['c', 'd', 0], ['b', 'd', 1]];
-const inputs: Record<string, number> = { data: 0, a: 1, b: 1, c: 1, d: 2 };
-const W = 104, H = 40;
+// [시작, 끝, 끝 블록의 입력 자리]. C는 입력이 둘이라 A는 첫째, B는 둘째 자리로 들어간다. 마지막 C→D는 D를 놓은 뒤 잇는다
+const edges: [string, string, number][] = [['data', 'a', 0], ['data', 'b', 0], ['a', 'c', 0], ['b', 'c', 1], ['c', 'd', 0]];
+const inputs: Record<string, number> = { data: 0, a: 1, b: 1, c: 2, d: 1 };
+const W = 96, H = 44;
 
-// 연결선과 노드. across면 왼쪽에서 들어와 오른쪽으로 나가고, 아니면 위에서 들어와 아래로 나간다. 선은 실제 화면처럼 직각으로 꺾는다
 const graph = (pos: Record<string, Pos>, across: boolean) => {
   const out = (n: string): [number, number] => (across ? [pos[n].x + W / 2, pos[n].y] : [pos[n].x, pos[n].y + H / 2]);
   const inn = (n: string, i: number): [number, number] => {
-    const off = inputs[n] > 1 ? (i ? 1 : -1) * (across ? 10 : 24) : 0;
+    const off = inputs[n] > 1 ? (i ? 1 : -1) * (across ? 11 : 24) : 0;
     return across ? [pos[n].x - W / 2, pos[n].y + off] : [pos[n].x + off, pos[n].y - H / 2];
   };
   let s = edges.map(([f, t, k], i) => {
     const [x1, y1] = out(f), [x2, y2] = inn(t, k);
     const d = across ? `M${x1},${y1} H${(x1 + x2) / 2} V${y2} H${x2}` : `M${x1},${y1} V${(y1 + y2) / 2} H${x2} V${y2}`;
-    return `<path data-e="${i}" d="${d}" fill="none" stroke="var(--mid)" stroke-width="2"/>`;
+    return `<path data-e="${i}" d="${d}" fill="none" stroke="var(--sub)" stroke-width="2"${t === 'd' ? ' visibility="hidden"' : ''}/>`;
   }).join('');
-  const dot = ([cx, cy]: [number, number]) => `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
+  const dot = ([cx, cy]: [number, number]) => `<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
   order.forEach((k) => {
     const n = pos[k], isData = k === 'data';
-    let ports = dot(out(k));
+    let ports = k === 'd' ? '' : dot(out(k));
     for (let i = 0; i < inputs[k]; i++) ports += dot(inn(k, i));
-    s += `<g data-n="${k}"><rect x="${n.x - W / 2}" y="${n.y - H / 2}" width="${W}" height="${H}" fill="${isData ? 'var(--ink)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/><text x="${n.x}" y="${n.y + 5}" text-anchor="middle" style="fill:${isData ? 'var(--bg)' : 'var(--ink)'}">${names[k]}</text>${ports}</g>`;
+    const box = `<rect x="${n.x - W / 2}" y="${n.y - H / 2}" width="${W}" height="${H}" fill="${isData ? 'var(--acc)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/>`;
+    const label = `<text x="${n.x}" y="${n.y + 6}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:${isData ? 'var(--on-acc)' : 'var(--ink)'}">${names[k]}</text>`;
+    const check = `<text data-ok x="${n.x + W / 2 - 4}" y="${n.y - H / 2 - 6}" style="font-size:16px;font-weight:800" visibility="hidden">✓</text>`;
+    s += `<g data-n="${k}"${k === 'd' ? ' visibility="hidden"' : ''}>${box}${label}${ports}${check}</g>`;
   });
   return s;
 };
-const title = (t: string, x: number, y: number) => `<text x="${x}" y="${y}" style="font-weight:800">${t}</text>`;
-const item = (t: string, x: number, y: number, leaf: boolean) => `<text x="${x}" y="${y}" style="fill:${leaf ? 'var(--ink)' : 'var(--sub)'}">${t}</text>`;
-const hint = (x: number, y: number) => `<text x="${x}" y="${y}" style="fill:var(--sub);font-size:12px">끌어서 캔버스에 놓기</text>`;
-const status = (k: string, x: number, xEnd: number, y: number) => `<text x="${x}" y="${y}">${names[k]}</text><text x="${xEnd}" y="${y}" text-anchor="end" data-st="${k}" style="fill:var(--sub)">대기</text>`;
-const wait = (x: number, y: number) => `<text x="${x}" y="${y}" text-anchor="middle" data-wait style="fill:var(--sub);font-size:12px">입력 2개</text>`;
-// 같은 자리에 목록과 작업 현황을 겹쳐 두고, 처음에는 목록만 보인다
+// 끄는 중인 변환 D(점선). 재생하면 놓을 자리로 옮겨 간다
+const ghost = (p: Pos, to: Pos) => `<g data-ghost data-dx="${to.x - p.x}" data-dy="${to.y - p.y}"><rect x="${p.x - W / 2}" y="${p.y - H / 2}" width="${W}" height="${H}" fill="var(--bg)" fill-opacity=".85" stroke="var(--sub)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${p.x}" y="${p.y + 6}" text-anchor="middle" style="font-size:16px;fill:var(--sub)">변환 D</text></g>`;
+const chrome = (w: number, title: string, small: boolean) => {
+  const r = small ? 4 : 5, cy = small ? 15 : 18, line = small ? 30 : 34;
+  return `<path d="M0 ${line} H${w}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    [0, 1, 2].map((i) => `<circle cx="${(small ? 14 : 20) + i * (small ? 14 : 17)}" cy="${cy}" r="${r}" fill="var(--mid)"/>`).join('') +
+    `<text x="${small ? 60 : 74}" y="${cy + 5}" style="fill:var(--sub);font-size:${small ? 13 : 15}px">${title}</text>`;
+};
+const runBtn = (x: number, y: number, w: number, h: number) => `<g data-run><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--ink)"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle" style="fill:var(--bg);font-size:14px;font-weight:700">▶ 실행</text></g>`;
+const dots = (id: string) => `<defs><pattern id="${id}" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="var(--line)"/></pattern></defs>`;
+const t = (s: string, x: number, y: number, st = '') => `<text x="${x}" y="${y}"${st ? ` style="${st}"` : ''}>${s}</text>`;
+const status = (k: string, x: number, xEnd: number, y: number) => t(names[k], x, y, 'font-size:14px') + `<text x="${xEnd}" y="${y}" text-anchor="end" data-st="${k}" style="font-size:14px;fill:var(--sub)">대기</text>`;
+const drag = (d: string) => `<path data-drag d="${d}" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
 const panel = (list: string, stat: string) => `<g data-panel="list">${list}</g><g data-panel="status" visibility="hidden">${stat}</g>`;
+// 목록 항목 [글, 들여쓰기 단계]. 변환 D는 끄는 중이라 칠해 둔다
+const tree: [string, number][] = [['▾ 대분류 1', 0], ['▾ 중분류 1-1', 1], ['변환 A', 2], ['변환 B', 2], ['변환 C', 2], ['변환 D', 2], ['▸ 중분류 1-2', 1], ['▸ 대분류 2', 0]];
+const item = ([s, lv]: [string, number], x: number, y: number, w: number) =>
+  s === '변환 D'
+    ? `<rect data-pick x="${x + lv * 18 - 8}" y="${y - 17}" width="${w - lv * 18}" height="24" fill="var(--line)"/>${t(s, x + lv * 18, y, 'font-size:14px;font-weight:700')}`
+    : t(s, x + lv * 18, y, `font-size:14px;${lv < 2 ? 'fill:var(--sub)' : ''}`);
 
-// 넓은 판 900×400: 왼쪽 캔버스, 오른쪽 목록(실행하면 작업 현황)
-let wide = `<rect x="1" y="1" width="898" height="398" fill="none" stroke="var(--line)"/><text x="16" y="30" style="fill:var(--sub)">캔버스</text>`;
-wide += graph({ data: { x: 110, y: 200 }, a: { x: 270, y: 115 }, b: { x: 270, y: 285 }, c: { x: 430, y: 115 }, d: { x: 590, y: 200 } }, true);
-wide += wait(590, 248);
-let wl = title('알고리즘 목록', 746, 30);
-([['▾ 전처리', 62, 0], ['알고리즘 A', 90, 1], ['알고리즘 B', 116, 1], ['▾ 변환', 150, 0], ['알고리즘 C', 178, 1], ['알고리즘 D', 204, 1], ['▸ 후처리', 238, 0]] as const).forEach(([t, y, l]) => { wl += item(t, l ? 764 : 746, y, !!l); });
-wl += hint(746, 372);
-let ws = title('작업 현황', 746, 30);
-order.forEach((k, i) => { ws += status(k, 746, 884, 70 + i * 30); });
-wide += `<rect x="731" y="1" width="168" height="398" fill="var(--box)"/>` + panel(wl, ws);
+// 넓은 판 900×470: 왼쪽 캔버스, 오른쪽 목록(실행하면 작업 현황)
+const wpos = { data: { x: 82, y: 271 }, a: { x: 236, y: 170 }, b: { x: 236, y: 372 }, c: { x: 396, y: 271 }, d: { x: 552, y: 271 } };
+let wide = dots('dashDotsW') + chrome(900, '래스터 이미지 분석 대시보드', false);
+wide += runBtn(14, 46, 84, 30) + t('블록을 선으로 이어 실행 순서 지정', 110, 66, 'fill:var(--sub);font-size:14px');
+wide += `<rect x="14" y="86" width="616" height="370" fill="var(--bg)" stroke="var(--line)"/><rect x="15" y="87" width="614" height="368" fill="url(#dashDotsW)"/>`;
+wide += graph(wpos, true);
+wide += `<text data-wait x="396" y="232" text-anchor="middle" style="fill:var(--sub);font-size:13px">입력 2개가 모두 오면 실행</text>`;
+wide += ghost({ x: 560, y: 400 }, wpos.d);
+let wl = t('알고리즘 목록', 656, 72, 'font-size:15px;font-weight:800');
+tree.forEach((it, i) => { wl += item(it, 660, 104 + i * 26, 214); });
+wl += t('끌어서 캔버스에 놓기', 656, 436, 'fill:var(--sub);font-size:12px');
+let ws = t('작업 현황', 656, 72, 'font-size:15px;font-weight:800');
+order.forEach((k, i) => { ws += status(k, 660, 872, 108 + i * 32) + (i < 4 ? `<path d="M658 ${118 + i * 32} H874" stroke="var(--line)"/>` : ''); });
+wide += `<rect x="642" y="46" width="244" height="410" fill="var(--box)" stroke="var(--line)"/>` + panel(wl, ws);
+// 끄는 길은 목록 위에 그린다
+wide += drag('M652 230 C600 230,640 400,612 400');
 
-// 세로 판 360×542: 위 캔버스(위에서 아래로 흐름), 아래 목록(실행하면 작업 현황)
-let tall = `<text x="14" y="24" style="fill:var(--sub)">캔버스</text>`;
-tall += graph({ data: { x: 180, y: 64 }, a: { x: 100, y: 154 }, b: { x: 260, y: 154 }, c: { x: 100, y: 244 }, d: { x: 180, y: 334 } }, false);
-tall += wait(180, 380);
-let tl = title('알고리즘 목록', 14, 427);
-([[['▾ 전처리', 0], ['알고리즘 A', 1], ['알고리즘 B', 1]], [['▾ 변환', 0], ['알고리즘 C', 1], ['알고리즘 D', 1]], [['▸ 후처리', 0]]] as const).forEach((col, ci) => {
-  col.forEach(([t, l], ri) => { tl += item(t, 14 + ci * 118 + (l ? 10 : 0), 455 + ri * 24, !!l); });
-});
-tl += hint(14, 527);
-let ts = title('작업 현황', 14, 427);
-order.forEach((k, i) => { ts += status(k, i % 2 ? 194 : 14, i % 2 ? 346 : 166, 455 + Math.floor(i / 2) * 26); });
-tall += `<rect x="1" y="400" width="358" height="141" fill="var(--box)"/>` + panel(tl, ts);
+// 세로 판 360×724: 위 캔버스(위에서 아래로 흐름), 아래 목록(실행하면 작업 현황)
+const tpos = { data: { x: 180, y: 118 }, a: { x: 96, y: 210 }, b: { x: 264, y: 210 }, c: { x: 180, y: 312 }, d: { x: 180, y: 418 } };
+let tall = dots('dashDotsT') + chrome(360, '래스터 이미지 분석 대시보드', true);
+tall += runBtn(10, 40, 76, 26) + t('블록을 이어 순서 지정', 96, 58, 'fill:var(--sub);font-size:13px');
+tall += `<rect x="10" y="76" width="340" height="440" fill="var(--bg)" stroke="var(--line)"/><rect x="11" y="77" width="338" height="438" fill="url(#dashDotsT)"/>`;
+tall += graph(tpos, false);
+tall += `<text data-wait data-short x="236" y="318" style="fill:var(--sub);font-size:12px">입력 2개 필요</text>`;
+tall += ghost({ x: 282, y: 478 }, tpos.d);
+let tl = t('알고리즘 목록', 14, 552, 'font-size:15px;font-weight:800');
+tree.slice(0, 6).forEach((it, i) => { tl += item(it, 18, 580 + i * 22, 160); });
+tree.slice(6).forEach((it, i) => { tl += item([it[0], 0], 200, 580 + i * 22, 140); });
+tl += t('끌어서 캔버스에 놓기', 200, 712, 'fill:var(--sub);font-size:12px');
+let ts = t('작업 현황', 14, 552, 'font-size:15px;font-weight:800');
+order.forEach((k, i) => { ts += status(k, 18, 338, 584 + i * 28); });
+tall += `<rect x="1" y="528" width="358" height="195" fill="var(--box)" stroke="var(--line)"/>` + panel(tl, ts);
+tall += drag('M174 684 C250 660,300 590,282 502');
 
-const label = '왼쪽 캔버스에서 알고리즘 블록을 선으로 잇고, 오른쪽 알고리즘 목록 자리가 실행 중에는 작업 현황으로 바뀌는 대시보드를 다시 그린 그림';
+const label = '대시보드를 다시 그린 그림. 왼쪽 캔버스에는 데이터 블록에서 변환 A와 B로, 두 블록에서 입력이 둘인 변환 C로 직각 선이 이어져 있고, 오른쪽 알고리즘 목록에서 변환 D를 캔버스로 끄는 중이다. 실행하면 목록 자리가 작업 현황으로 바뀐다.';
 ---
 <div class="fig dash">
-  <svg class="wide" viewBox="0 0 900 400" role="img" aria-label={label} set:html={wide}></svg>
-  <svg class="tall" viewBox="0 0 360 542" role="img" aria-label={label} set:html={tall}></svg>
+  <svg class="wide" viewBox="0 0 900 470" role="img" aria-label={label} set:html={wide}></svg>
+  <svg class="tall" viewBox="0 0 360 724" role="img" aria-label={label} set:html={tall}></svg>
 </div>
-<div class="ctl"><button type="button" id="runDash">실행</button><span class="sub" id="dashMsg" aria-live="polite">실행을 누르면 목록 자리가 작업 현황으로 바뀌고, 연결선 순서대로 진행됩니다.</span></div>
+<div class="ctl"><button type="button" id="runDash">재생</button><span class="sub" id="dashMsg" aria-live="polite">재생을 누르면 변환 D를 놓고 잇는 것부터 실행이 끝날 때까지 차례로 보여 줍니다.</span></div>
+
+<style>
+  .dash [data-ghost] { transition: transform .8s cubic-bezier(.3, .7, .2, 1); }
+</style>
 
 <script>
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const order = ['data', 'a', 'b', 'c', 'd'];
-  const edgeCount = 5;
   const msg = document.getElementById('dashMsg')!;
   // 두 판을 함께 바꾼다. 화면에 보이는 것은 하나뿐이다
   const all = <T extends Element>(sel: string) => document.querySelectorAll<T>('.dash ' + sel);
-  const setWait = (s: string) => all('[data-wait]').forEach((t) => (t.textContent = s));
-  const showStatus = (on: boolean) => {
-    all('[data-panel="list"]').forEach((g) => g.setAttribute('visibility', on ? 'hidden' : 'visible'));
-    all('[data-panel="status"]').forEach((g) => g.setAttribute('visibility', on ? 'visible' : 'hidden'));
-  };
+  const vis = (sel: string, on: boolean) => all(sel).forEach((e) => e.setAttribute('visibility', on ? 'visible' : 'hidden'));
+  // 기다림 문구. 세로 판은 자리가 좁아 짧게 쓴다
+  const setWait = (long: string, short: string) => all('[data-wait]').forEach((e) => (e.textContent = e.hasAttribute('data-short') ? short : long));
+  const showStatus = (on: boolean) => { vis('[data-panel="list"]', !on); vis('[data-panel="status"]', on); };
+  const press = (on: boolean) => all('[data-run] rect').forEach((r) => r.setAttribute('fill', on ? 'var(--acc)' : 'var(--ink)'));
+  const ghost = (placed: boolean) => all<SVGGElement>('[data-ghost]').forEach((g) => {
+    g.style.transform = placed ? `translate(${g.dataset.dx}px, ${g.dataset.dy}px)` : '';
+  });
 
   type State = 'idle' | 'run' | 'done';
   const setN = (k: string, state: State) => {
     all(`[data-n="${k}"]`).forEach((g) => {
-      const r = g.querySelector('rect')!, t = g.querySelector('text')!;
-      if (state === 'run') { r.setAttribute('fill', 'var(--mid)'); t.style.fill = 'var(--ink)'; }
-      else if (state === 'done') { r.setAttribute('fill', 'var(--ink)'); t.style.fill = 'var(--bg)'; }
-      else { r.setAttribute('fill', k === 'data' ? 'var(--ink)' : 'var(--bg)'); t.style.fill = k === 'data' ? 'var(--bg)' : 'var(--ink)'; }
+      const r = g.querySelector('rect')!;
+      r.setAttribute('stroke-dasharray', state === 'run' ? '7 4' : '');
+      r.setAttribute('stroke-width', state === 'run' ? '3' : '2');
+      g.querySelector('[data-ok]')!.setAttribute('visibility', state === 'done' ? 'visible' : 'hidden');
     });
     all<SVGTextElement>(`[data-st="${k}"]`).forEach((st) => {
       st.textContent = state === 'run' ? '실행 중' : state === 'done' ? '완료' : '대기';
       st.style.fill = state === 'idle' ? 'var(--sub)' : 'var(--ink)';
+      st.style.fontWeight = state === 'run' ? '800' : '';
     });
   };
-  const setE = (i: number, on: boolean) => all(`[data-e="${i}"]`).forEach((e) => e.setAttribute('stroke', on ? 'var(--ink)' : 'var(--mid)'));
+  const setE = (i: number, on: boolean) => all(`[data-e="${i}"]`).forEach((e) => { e.setAttribute('stroke', on ? 'var(--ink)' : 'var(--sub)'); e.setAttribute('stroke-width', on ? '3' : '2'); });
+
+  const reset = () => {
+    ghost(false); vis('[data-ghost]', true); vis('[data-drag]', true); vis('[data-pick]', true);
+    vis('[data-n="d"]', false); vis('[data-e="4"]', false);
+    showStatus(false); press(false);
+    order.forEach((k) => setN(k, 'idle'));
+    for (let i = 0; i < 5; i++) setE(i, false);
+    setWait('입력 2개가 모두 오면 실행', '입력 2개 필요');
+  };
 
   // [할 일, 다음 단계까지 기다릴 ms]
   const steps: [() => void, number][] = [
-    [() => { showStatus(true); setN('data', 'done'); msg.textContent = '목록 자리가 작업 현황으로 바뀌고, 데이터 노드에서 시작합니다.'; }, 700],
-    [() => { setE(0, true); setE(1, true); setN('a', 'run'); setN('b', 'run'); msg.textContent = '연결선을 따라 A와 B가 실행됩니다.'; }, 900],
-    [() => { setN('b', 'done'); setE(4, true); setWait('입력 1/2 도착, 대기'); msg.textContent = 'B가 먼저 끝났지만 D는 C의 결과를 기다립니다.'; }, 900],
-    [() => { setN('a', 'done'); setE(2, true); setN('c', 'run'); }, 900],
-    [() => { setN('c', 'done'); setE(3, true); setWait('입력 2/2 도착'); setN('d', 'run'); msg.textContent = '두 입력이 모두 도착해 D가 실행됩니다.'; }, 900],
+    [() => { vis('[data-drag]', false); ghost(true); msg.textContent = '목록의 변환 D를 끌어 캔버스에 놓습니다.'; }, 900],
+    [() => { vis('[data-ghost]', false); vis('[data-pick]', false); vis('[data-n="d"]', true); vis('[data-e="4"]', true); msg.textContent = 'C의 출력을 D의 입력에 잇습니다.'; }, 1000],
+    [() => { press(true); showStatus(true); setN('data', 'done'); msg.textContent = '실행을 누르면 목록 자리가 작업 현황으로 바뀌고, 데이터에서 시작합니다.'; }, 900],
+    [() => { press(false); setE(0, true); setE(1, true); setN('a', 'run'); setN('b', 'run'); msg.textContent = '연결선을 따라 A와 B가 실행됩니다.'; }, 1000],
+    [() => { setN('b', 'done'); setE(3, true); setWait('입력 1/2 도착, 기다리는 중', '1/2 도착, 기다림'); msg.textContent = 'B가 먼저 끝났지만 C는 A의 결과를 기다립니다.'; }, 1100],
+    [() => { setN('a', 'done'); setE(2, true); setWait('입력 2/2 도착', '2/2 도착'); setN('c', 'run'); msg.textContent = '두 입력이 모두 도착해 C가 실행됩니다.'; }, 1000],
+    [() => { setN('c', 'done'); setE(4, true); setN('d', 'run'); msg.textContent = 'C의 결과를 받아 D가 실행됩니다.'; }, 900],
     [() => { setN('d', 'done'); msg.textContent = '모든 단계가 끝났습니다.'; }, 0],
   ];
 
@@ -114,13 +157,10 @@ const label = '왼쪽 캔버스에서 알고리즘 블록을 선으로 잇고, �
   document.getElementById('runDash')!.addEventListener('click', () => {
     timers.forEach(clearTimeout);
     timers = [];
-    showStatus(false);
-    order.forEach((k) => setN(k, 'idle'));
-    for (let i = 0; i < edgeCount; i++) setE(i, false);
-    setWait('입력 2개');
+    reset();
     // 동작 줄이기 설정이면 마지막 상태로 바로 간다
     if (reduce) { steps.forEach(([f]) => f()); return; }
-    let t = 0;
+    let t = 50;
     steps.forEach(([f, ms]) => { timers.push(window.setTimeout(f, t)); t += ms; });
   });
 </script>
