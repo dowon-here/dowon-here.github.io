@@ -404,7 +404,7 @@ label(R.dataset.ptYear);
 const openP=o=>{ptp.hidden=!o;swBtn.setAttribute('aria-expanded',String(o))};
 swBtn.addEventListener('click',()=>openP(ptp.hidden));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
-// 색 바뀜 효과(광원+색 안개): 고른 자리에서 밝은 심지가 켜지고 그해 색 빛무리와 흐린 빛가루가 바탕에 녹듯 퍼진다.
+// 색 바뀜 효과(광원+색 안개). 모두 흐린 그라데이션이라 폰에서는 캔버스를 1배 해상도로 그려 부담을 줄인다: 고른 자리에서 밝은 심지가 켜지고 그해 색 빛무리와 흐린 빛가루가 바탕에 녹듯 퍼진다.
 //  새 바탕은 넓고 흐린 가장자리로 번지고, 그 앞쪽을 따라 옅은 그해 색 안개 덩이가 은은하게 흘러가다 사라진다.
 //  광원, 색 안개와 섞은 판을 견주어 이것으로 정함(2026-12-18, 비교 시안은 site의 fx-compare 가지).
 //  T(걸리는 시간), hit(p,x,y)(그 시점에 그 점이 새 바탕으로 덮였는지), draw(p,t)(한 장면).
@@ -416,7 +416,7 @@ const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixC=(a,b,t)=>{const A=h
 const cl=q=>Math.min(1,Math.max(0,q)),io=q=>(1-Math.cos(Math.PI*cl(q)))/2;
 const drop=(x,y,e)=>{if(inkDone)inkDone(); // 앞의 효과가 끝나기 전에 또 고르면 앞의 색을 바로 입힌다
  R.style.setProperty('--accL',e.pal.accL);R.style.setProperty('--accD',e.pal.accD);
- const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);inkcv.getAnimations().forEach(a=>a.cancel());inkcv.width=W*dpr;inkcv.height=H*dpr;
+ const W=innerWidth,H=innerHeight,dpr=W<700?1:Math.min(2,devicePixelRatio||1);inkcv.getAnimations().forEach(a=>a.cancel());inkcv.width=W*dpr;inkcv.height=H*dpr;
  const c=inkcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);inkcv.style.opacity=1;
  const dk=dark.matches,bg=dk?e.pal.bgD:e.pal.bgL,ac=dk?e.pal.accD:e.pal.accL,glow=mixC(ac,'#ffffff',dk?.35:.55),tint=mixC(ac,bg,.55),far=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.3,t0=performance.now();
  const wv=Array.from({length:3},(_,i)=>({k:3+i*2,a:.008+Math.random()*.008,p:Math.random()*6.3,s:(Math.random()-.5)*.8}));
