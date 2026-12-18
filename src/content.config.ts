@@ -14,7 +14,7 @@ const projects = defineCollection({
     caption: z.string(),
     facts: z.array(z.object({ term: z.string(), text: z.string() })),
     // 사실 표 아래에 붙는 발표자료 같은 그림. 없으면 생략.
-    extra: z.enum(['deck-p17']).optional(),
+    extra: z.enum(['deck-p17', 'lora-more']).optional(),
     next: z.array(z.object({ href: z.string(), label: z.string(), title: z.string() })).length(2),
   }),
 });
