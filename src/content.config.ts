@@ -11,7 +11,8 @@ const projects = defineCollection({
     head: z.string(),
     // 도판 이름. src/pages/work/[slug].astro의 figures 목록에서 고른다.
     figure: z.enum(['dashboard', 'lora', 'count-compare']),
-    caption: z.string(),
+    // 도판 아래 설명. 도판이 설명을 직접 담으면(LoRa) 비워 둔다
+    caption: z.string().optional(),
     facts: z.array(z.object({ term: z.string(), text: z.string() })),
     // 사실 표 아래에 붙는 발표자료 같은 그림. 없으면 생략.
     extra: z.enum(['deck-p17', 'lora-more']).optional(),

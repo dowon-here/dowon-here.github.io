@@ -27,7 +27,7 @@ const Extra = d.extra ? extras[d.extra] : null;
 <Page title={d.title} description={description} nav="work" back={{ href: '/work/', label: '전체 이력' }} head={d.head}>
   <div class="lead"><Content /></div>
   <Figure />
-  <p class="cap">{d.caption}</p>
+  {d.caption && <p class="cap">{d.caption}</p>}
   <dl class="facts">
     {d.facts.map((f) => (<><dt>{f.term}</dt><dd>{f.text}</dd></>))}
   </dl>

@@ -5,11 +5,11 @@ export const SIM = 30; // 재생하는 그림 속 시간
 export const SNAP = 16; // 재생 전 정지 화면의 시각
 
 // 첫 줄은 재생 전부터 화면에 있던 값(0초에 도착)이다.
-// ① 바로 보내기: 한 번에 9초. 첫 전송은 다른 센서와 겹쳐 실패하고 같은 값을 다시 보낸다
+// ① 바로 보내기: 한 번에 9초. 첫 전송은 다른 센서와 겹쳐 실패하고, 다음 전송에는 그사이 새로 잰 값을 싣는다
 export const direct: Trip[] = [
   { gen: -9, start: -9, end: 0 },
   { gen: 0, start: 0, end: 9, fail: true },
-  { gen: 0, start: 9, end: 18 },
+  { gen: 9, start: 9, end: 18 },
   { gen: 18, start: 18, end: 27 },
   { gen: 27, start: 27, end: 36 },
 ];
@@ -19,10 +19,10 @@ export const other: Trip[] = [{ gen: 0, start: 0, end: 9, fail: true }];
 export const relay: Trip[] = [{ gen: -3, start: -3, end: 0 }, ...Array.from({ length: 11 }, (_, k) => ({ gen: 3 * k, start: 3 * k, end: 3 * k + 3 }))];
 
 // 지금 화면에 있는 값(가장 최근에 잰 것 중 도착한 값)
-const shown = (trips: Trip[], t: number) => trips.filter((r) => !r.fail && r.end <= t).reduce((a, r) => (r.gen > a.gen ? r : a));
+const shown = (trips: Trip[], t: number) => trips.filter((r) => !r.fail && r.end <= Math.max(0, t)).reduce((a, r) => (r.gen > a.gen ? r : a), trips[0]);
 // 정보의 나이: 화면의 값을 잰 지 몇 초 지났는지
 export const age = (trips: Trip[], t: number) => t - shown(trips, t).gen;
-// 지연: 화면의 값이 재고 나서 도착하기까지 걸린 시간(다시 보낸 시간 포함). 도착한 뒤에는 늘지 않는다
+// 지연: 화면의 값이 재고 나서 도착하기까지 걸린 시간. 도착한 뒤에는 늘지 않는다
 export const delay = (trips: Trip[], t: number) => { const r = shown(trips, t); return r.end - r.gen; };
 // 0초부터 SIM초까지의 평균 나이
 export const avgAge = (trips: Trip[]) => {
