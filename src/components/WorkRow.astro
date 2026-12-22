@@ -1,5 +1,6 @@
 ---
 // 전체 이력의 한 줄. 상세 페이지가 있으면 링크, 없으면 눌러서 펼치는 줄.
+import { Image } from 'astro:assets';
 import type { WorkItem } from '../data/work';
 
 interface Props {
@@ -24,6 +25,19 @@ const techs = item.tech.join('|');
       <div><h3>{item.title}</h3><p>{item.oneLine}</p></div>
       <span class="meta">{meta}</span>
     </summary>
-    <div class="three"><p>{item.summary}</p></div>
+    <div class="three">
+      <p>{item.summary}</p>
+      {item.shot && (
+        <figure class="fig rowshot"><Image src={item.shot.src} alt={item.shot.alt} widths={[640, 1000, 1600]} sizes="(max-width: 900px) 90vw, 760px" /></figure>
+        <p class="cap">{item.shot.cap}</p>
+      )}
+    </div>
   </details>
 )}
+
+<style>
+  .three .rowshot{grid-column:2;max-width:760px;margin:12px 0 4px}
+  .three .cap{font-size:13.5px}
+  /* 폰은 칸이 하나라 글과 그림을 모두 첫 칸에 둔다 */
+  @media(max-width:760px){.three p,.three .rowshot{grid-column:1}}
+</style>

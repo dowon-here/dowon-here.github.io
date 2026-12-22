@@ -9,13 +9,15 @@ const projects = defineCollection({
     title: z.string(),
     // 제목 위 머리 정보 한 줄. 구분선 | 로 나눠 적는다.
     head: z.string(),
+    // 첫 문단 바로 아래에 두는 실제 화면. 없으면 생략.
+    screen: z.enum(['aivle-dash']).optional(),
     // 도판 이름. src/pages/work/[slug].astro의 figures 목록에서 고른다.
     figure: z.enum(['dashboard', 'lora', 'count-compare']),
     // 도판 아래 설명. 도판이 설명을 직접 담으면(LoRa) 비워 둔다
     caption: z.string().optional(),
     facts: z.array(z.object({ term: z.string(), text: z.string() })),
     // 사실 표 아래에 붙는 발표자료 같은 그림. 없으면 생략.
-    extra: z.enum(['deck-p17', 'lora-more']).optional(),
+    extra: z.enum(['data-more', 'lora-more']).optional(),
     next: z.array(z.object({ href: z.string(), label: z.string(), title: z.string() })).length(2),
   }),
 });

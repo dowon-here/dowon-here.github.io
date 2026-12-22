@@ -1,6 +1,9 @@
 // 전체 이력 18개와 기술 분류. 와이어(wire/index.html)의 groups, cats에서 옮겼다.
 // 항목 필드: id(주소 조각 #w-id), year, title, oneLine(한 줄), tech(쓴 기술), summary(펼치면 보이는 설명) 또는 href(상세 페이지)
 
+import type { ImageMetadata } from 'astro';
+import mini4List from '../assets/screens/mini4-list.png';
+
 export interface WorkItem {
   id: string;
   year: string;
@@ -8,6 +11,8 @@ export interface WorkItem {
   oneLine: string;
   tech: string[];
   summary?: string;
+  /** 펼치면 설명 아래에 보이는 실제 화면 */
+  shot?: { src: ImageMetadata; alt: string; cap: string };
   href?: string;
 }
 
@@ -138,6 +143,11 @@ export const groups: WorkGroup[] = [
         oneLine: "미니 4차, 목록과 검색, 정렬 담당",
         tech: ["React", "JavaScript"],
         summary: "메인 페이지의 목록, 검색, 정렬을 맡았습니다. 정렬이 깨진 원인은 팀원마다 다른 날짜 형식이었고, ISO 8601로 통일했습니다.",
+        shot: {
+          src: mini4List,
+          alt: "도서 목록 화면. 위쪽에 제목과 저자 검색 칸, 최신순 정렬, 도서 등록 버튼이 있고 아래에 표지와 제목, 저자, 날짜, 좋아요 수가 적힌 책 다섯 권이 있다",
+          cap: "맡은 메인 화면. 책과 표지는 예시입니다.",
+        },
       },
       {
         id: "m3",

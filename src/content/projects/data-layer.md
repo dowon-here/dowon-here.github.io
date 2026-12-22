@@ -10,7 +10,8 @@ facts:
     text: DB 모델링, 스키마별 접근 권한 분리, 개인정보 탐지기(단위 테스트 55개)
   - term: 팀
     text: 5인 팀. 에이전트 핵심 구현은 다른 팀원이 맡았습니다. AIVLE Big Project Self-Motivation상(팀).
-extra: deck-p17
+extra: data-more
+screen: aivle-dash
 next:
   - href: /work/#w-m2
     label: 같은 교육과정에서

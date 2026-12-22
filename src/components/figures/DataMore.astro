@@ -1,0 +1,15 @@
+---
+// 데이터 상세에 덧붙이는 그림 둘: 샘플 데이터 화면(2026-12-22 로컬 실행, 값은 예시)과 발표자료 17쪽
+import { Image, getImage } from 'astro:assets';
+import sample from '../../assets/screens/aivle-sample.png';
+import DeckP17 from './DeckP17.astro';
+const big = await getImage({ src: sample, width: 2496 });
+---
+<figure class="fig shot"><a href={big.src} target="_blank" rel="noopener" aria-label="샘플 데이터 화면 크게 보기"><Image src={sample} alt="샘플 데이터 검토 화면. 요구사항 분석, 샘플 데이터, 최종 산출물, 완료의 네 단계 가운데 두 번째이고, 연령대, 성별, 지역, 업종별 거래 건수와 평균 결제 금액이 다섯 줄 있다" widths={[800, 1080, 1800]} sizes="(max-width: 1120px) 90vw, 1080px" /></a></figure>
+<p class="cap">가공할 데이터의 모양을 미리 확인하는 화면. 여기서 승인하면 본 데이터 가공으로 넘어가고, 그때 고유 고객이 5명보다 적은 조합은 결과에서 빠집니다. 이 규칙과 데이터가 담기는 DB 구조를 맡았습니다. 표의 값은 예시입니다.</p>
+<DeckP17 />
+
+<style>
+  .shot{margin-top:30px}
+  .shot a{display:block;cursor:zoom-in}
+</style>

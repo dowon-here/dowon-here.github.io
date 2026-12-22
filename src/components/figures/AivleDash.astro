@@ -1,0 +1,12 @@
+---
+// AIVLE 최종 프로젝트의 실제 첫 화면. 2026-12-22에 저장소를 로컬에서 실행해 찍었다. 회사 이름, 작업, 날짜는 예시 데이터이고, 서비스 이름과 얼굴 사진이 있는 머리줄은 잘라 냈다.
+import { Image, getImage } from 'astro:assets';
+import dash from '../../assets/screens/aivle-dash.png';
+const big = await getImage({ src: dash, width: 2496 });
+---
+<figure class="fig shot"><a href={big.src} target="_blank" rel="noopener" aria-label="서비스 첫 화면 크게 보기"><Image src={dash} alt="서비스 첫 화면. 위에는 요구사항, 샘플 데이터, 최종 산출물 가운데 검토가 필요한 작업 수가 있고, 아래에는 우선순위대로 늘어놓은 작업 목록과 납기 달력이 있다" widths={[800, 1080, 1800]} sizes="(max-width: 1120px) 90vw, 1080px" /></a></figure>
+<p class="cap">업무 담당자가 보는 첫 화면. 고객의 요청을 AI가 분석하고 데이터를 골라 가공하는 동안, 담당자가 검토할 작업을 모아 보여 줍니다. 화면과 기능은 팀이 Figma로 함께 정했고, 프런트엔드 구현은 다른 팀원이 맡았습니다. 회사 이름과 작업은 예시입니다. 그림을 누르면 크게 볼 수 있습니다.</p>
+
+<style>
+  .shot a{display:block;cursor:zoom-in}
+</style>
