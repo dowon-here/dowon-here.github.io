@@ -48,7 +48,7 @@ export const route = [
 
 // 홈의 대표 프로젝트 세 개. 제목과 해시태그만 두고 자세한 내용은 상세 페이지에서. img는 index.astro가 고른다
 export const featured = [
-  { href: '/work/data-layer/', img: 'deck', title: '고객 맞춤형 데이터 상품 판매 서비스', tags: ['AIVLE최종프로젝트', '팀프로젝트', 'AI멀티에이전트', '데이터계층설계', '민감정보처리', '재식별방지', 'PostgreSQL', 'FastAPI'], cap: '최종 발표자료 17쪽' },
+  { href: '/work/data-layer/', img: 'service', title: '고객 맞춤형 데이터 상품 판매 서비스', tags: ['AIVLE최종프로젝트', '팀프로젝트', 'AI멀티에이전트', '데이터계층설계', '민감정보처리', '재식별방지', 'PostgreSQL', 'FastAPI'], cap: '서비스 첫 화면, 예시 데이터' },
   { href: '/work/lora/', img: 'lora', title: 'LoRa 릴레이망의 정보 최신성(AoI) 강화학습', tags: ['SCIE국제학술지', '제1저자', '강화학습', '릴레이경로선택', 'SF(확산인자)선택', 'IoT', '매체접근제어'], cap: '논문 그림을 바탕으로 다시 그린 개념도' },
   { href: '/work/dashboard/', img: 'dash', title: '래스터 이미지 분석 대시보드', tags: ['정소프트', '웹개발', 'Fullstack', '실행순서제어', 'Python', 'Django', 'JavaScript'], cap: '실제 배치를 따라 다시 그림' },
 ];

@@ -70,7 +70,15 @@ export const isDirect = (e: PantoneYear) => {
   return L >= 0.84 && C <= 0.035 && e[3].length === 1;
 };
 
-/** 낮(L)과 밤(D)의 바탕, 글, 흐린 글, 선, 상자, 중간, 포인트 색, 포인트 위의 선 색 */
+/** 포인트 색을 글자에 쓸 때의 색. 색상은 그대로 두고 바탕과 대비가 4.5가 될 때까지 낮에는 어둡게, 밤에는 밝게 옮긴다 */
+const textAcc = (acc: Lab, bg: Lab, step: number) => {
+  const [L, C, h] = lch(acc);
+  for (let l = L; l > 0.2 && l < 0.98; l += step) if (contrast(hex(fromLch(l, C, h)), hex(bg)) >= 4.5) return hex(fromLch(l, C, h));
+  return hex(acc);
+};
+
+/** 낮(L)과 밤(D)의 바탕, 글, 흐린 글, 선, 상자, 중간, 포인트 색, 포인트 위의 선 색, 글자용 포인트 색.
+    밤 화면은 바탕을 짙은 회색으로 올리고 글색과 포인트 색의 밝기를 낮춰 눈부심을 줄인다(2026-12-28) */
 export function palette(e: PantoneYear): Record<string, string> {
   const cols = e[3], base = lab(cols[0]), acc0 = lab(cols[cols.length - 1]);
   const [, C, h] = lch(base), [aL, aC, ah] = lch(acc0);
@@ -78,16 +86,17 @@ export function palette(e: PantoneYear): Record<string, string> {
   const bgL = direct ? base : mix(WHITE, base, 0.18);
   const inkL = fromLch(0.2, Math.min(C, 0.02), h);
   const accL = direct ? fromLch(0.45, Math.max(C * 2.5, 0.035), h) : acc0;
-  const bgD = fromLch(0.22, Math.min(C * 0.35, 0.035), h);
-  const inkD = fromLch(0.93, 0.008, h);
-  const accD = direct ? base : aL < 0.62 ? fromLch(0.72, Math.min(aC, 0.13), ah) : acc0;
+  const bgD = fromLch(0.285, Math.min(C * 0.35, 0.032), h);
+  const inkD = fromLch(0.9, 0.008, h);
+  const accD = direct ? fromLch(0.82, Math.max(C * 2.5, 0.04), h) : fromLch(aL < 0.66 ? 0.74 : Math.min(aL, 0.82), Math.min(aC, 0.13), ah);
   const o: Record<string, string> = {};
   for (const [k, bg, ink, ac] of [['L', bgL, inkL, accL], ['D', bgD, inkD, accD]] as [string, Lab, Lab, Lab][]) {
     o['bg' + k] = hex(bg); o['ink' + k] = hex(ink); o['acc' + k] = hex(ac);
-    o['sub' + k] = hex(mix(bg, ink, 0.64)); o['line' + k] = hex(mix(bg, ink, 0.16));
+    o['sub' + k] = hex(mix(bg, ink, k === 'D' ? 0.7 : 0.64)); o['line' + k] = hex(mix(bg, ink, k === 'D' ? 0.2 : 0.16));
     o['box' + k] = hex(mix(bg, ink, 0.06)); o['mid' + k] = hex(mix(bg, ink, 0.34));
     // 포인트 색 위의 선(바닥글 정보의 나이 그림). 밤 화면의 밝은 포인트 위에 밝은 글색을 쓰면 보이지 않는다
     o['onAcc' + k] = contrast(o['ink' + k], o['acc' + k]) >= contrast(o['bg' + k], o['acc' + k]) ? o['ink' + k] : o['bg' + k];
+    o['accT' + k] = textAcc(ac, bg, k === 'D' ? 0.01 : -0.01);
   }
   return o;
 }

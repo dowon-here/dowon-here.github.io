@@ -7,7 +7,7 @@
 :root{
   --bg:light-dark(var(--bgL),var(--bgD));--ink:light-dark(var(--inkL),var(--inkD));--sub:light-dark(var(--subL),var(--subD));
   --line:light-dark(var(--lineL),var(--lineD));--box:light-dark(var(--boxL),var(--boxD));--mid:light-dark(var(--midL),var(--midD));
-  --acc:light-dark(var(--accL),var(--accD));--on-acc:light-dark(var(--onAccL),var(--onAccD));
+  --acc:light-dark(var(--accL),var(--accD));--on-acc:light-dark(var(--onAccL),var(--onAccD));--acc-t:light-dark(var(--accTL),var(--accTD));
   --fb:Arial,var(--font-noto-sans),"Apple SD Gothic Neo",sans-serif;
   --fh:"Times New Roman",var(--font-noto-serif),serif;
   --fname:"Times New Roman",var(--font-song-myung),serif;
@@ -20,6 +20,10 @@ button,.fig svg text{font-family:var(--fb)}
 h1.pt,h2,h3{font-family:var(--fh)}
 .tag1{font-family:var(--ftag);font-weight:400}
 .photo{filter:none}
+/* 밤 화면에서는 흰 바탕의 실제 화면과 발표자료를 조금 어둡게 보인다. 눌러서 크게 보면 원래 밝기다 */
+@media(prefers-color-scheme:dark){.fig img:not([src$=".svg"]),img.scr{filter:brightness(.8)}
+/* 선으로 그린 설명 그림은 밝기만 뒤집고 색상은 되돌려 어두운 판으로 보인다. 숫자는 뒤집은 바탕이 페이지 바탕(L 0.285)과 비슷해지는 값 */
+.fig img[src$=".svg"]{filter:invert(.84) hue-rotate(180deg)}}
 .route li:last-child::before{background:var(--acc);border-color:var(--ink)}
 .dot{background:var(--acc);box-shadow:0 0 0 2px var(--ink)}
 #pkt{fill:var(--acc);stroke:var(--ink);stroke-width:1.5}
