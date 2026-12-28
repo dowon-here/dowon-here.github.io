@@ -3,7 +3,7 @@ import Page from '../layouts/Page.astro';
 import { chapters } from '../data/story';
 ---
 <Page title="걸어온 길" nav="story" back={{ href: '/', label: '홈으로' }}>
-  <!-- 진행선 점은 스크롤에 따라 지금 읽는 위치로 움직인다. 진행선 위치(왼쪽 또는 오른쪽)는 미결 -->
+  <!-- 진행선 점은 스크롤에 따라 지금 읽는 위치로 움직인다. -->
   <div class="story" id="storybox" style="margin-top:30px">
     <div class="dot" id="dot"></div>
 

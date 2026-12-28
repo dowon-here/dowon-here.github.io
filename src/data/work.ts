@@ -1,4 +1,4 @@
-// 전체 이력 18개와 기술 분류. 와이어(wire/index.html)의 groups, cats에서 옮겼다.
+// 전체 이력 18개와 기술 분류.
 // 항목 필드: id(주소 조각 #w-id), year, title, oneLine(한 줄), tech(쓴 기술), summary(펼치면 보이는 설명) 또는 href(상세 페이지)
 
 import type { ImageMetadata } from 'astro';

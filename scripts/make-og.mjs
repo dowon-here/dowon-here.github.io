@@ -53,7 +53,7 @@ const home = readFileSync(new URL('index.html', dist), 'utf8');
 const v = (k) => new RegExp(`--${k}:(#[0-9a-f]{6})`).exec(home)[1];
 const bg = v('bgL'), ink = v('inkL'), sub = v('subL'), acc = v('accL');
 
-// 4) 그림: 이름과 걸어온 길 노선(홈의 정거장 모양). 한 줄 문구는 2026-12-14 뺌
+// 4) 그림: 이름과 걸어온 길 노선(홈의 정거장 모양)
 const parts = [];
 parts.push(`<rect width="${W}" height="${H}" fill="${bg}"/>`);
 parts.push(`<rect x="0" y="0" width="${W}" height="10" fill="${ink}"/>`);

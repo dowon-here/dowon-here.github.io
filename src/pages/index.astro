@@ -1,6 +1,5 @@
 ---
 // 홈: 표지(이름, 소개, 사진과 점 모양, 걸어온 길)와 본문(기본정보, 대표 프로젝트) 두 화면.
-// 시안 sian/home-v3/index.html v4.0을 옮겼다(2026-12-14). 시안의 안내 상자와 프로젝트 지도는 옮기지 않았다.
 // 문구와 목록은 src/data/profile.ts, 기술 칩은 src/data/work.ts에서 가져오고, 스크립트는 움직임만 붙인다.
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
@@ -8,9 +7,9 @@ import { techCategories, techCount } from '../data/work';
 import { name, introChunks, education, about, route, featured, elsewhere } from '../data/profile';
 import { PANTONE, currentYear, palette, swatch } from '../lib/pantone';
 import photoCut from '../assets/home/photo-cut.png';
-import service from '../assets/screens/aivle-dash.png'; // 최종 프로젝트 서비스의 실제 첫 화면(2026-12-22 로컬 실행)
+import service from '../assets/screens/aivle-dash.png'; // 최종 프로젝트 서비스의 실제 첫 화면
 import lora from '../assets/home/lora.svg';
-import dash from '../assets/home/dash.svg'; // 해도사 발표의 대시보드 그림(2026-12-18)
+import dash from '../assets/home/dash.svg';
 
 const pt = currentYear();
 const imgs: Record<string, any> = { service, lora, dash };
@@ -238,7 +237,7 @@ html.on-cover .glow{opacity:0!important}
 @media(hover:none),(max-width:700px){.cv-route li>.br{display:none}}
 @media(max-width:700px){.cv-route{grid-template-columns:1fr 1fr;row-gap:16px}.cv-route::before,.cv-route::after,.ruler{display:none}.abw{grid-template-columns:1fr}.abw .about,.abw .about.tl{grid-template-columns:1fr;gap:2px}.abw .about dd{margin-bottom:10px}.cv-foot{grid-template-columns:1fr}.bar.hb nav{gap:14px;font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ptp{animation:none!important}.view img,.plist h3,.view .vgo{transition:none}.cv-route::before,.cv-route li::before,.cv-route li>*,.ruler,.ruler i{transition:none}.cv-route li:last-child::after{animation:none!important}.brl path,.bn,.cv-main>*{transition:none!important}.cover,.bodyv{transition:none!important}}
-/* 사이트에 옮기며 더한 것: 공통 스타일(base.css, theme.css)과 겹치는 부분 맞추기 */
+/* 공통 스타일(base.css, theme.css)과 겹치는 부분 맞추기 */
 html{background:var(--bg)}body{background:transparent}
 .cover,.bodyv{font:17px/1.6 var(--fb)}
 .bar.hb{border:0;flex-wrap:nowrap}.bar.hb>a{flex-shrink:0;white-space:nowrap}.bar.hb nav{flex-wrap:nowrap;white-space:nowrap}
@@ -254,15 +253,12 @@ html.on-cover footer{visibility:hidden}
 </style>
 
 <script is:inline define:vars={{ YRS, BUILT }}>
-let acMode='key'; // 점 색: rand 여덟에 하나꼴 무작위, key 그림의 핵심 부분만 그해 색
 {
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R=document.documentElement,coverEl=document.querySelector('.cover');
 const ease=t=>t<=0?0:t>=1?1:1-Math.pow(2,-10*t),sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const gn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)*1.7};
-// 1. 표지 오른쪽과 프로젝트 지도. 연결망과 점 모양을 함께 쓰는 두 방식
-//  1번(바뀔 때만 점): 표지는 연결망. 들어올 때 이름이 된 점이 오른쪽으로 흘러가 그림이 되고, 걸어온 길 칸에 올리면 점이 그 시기 그림으로 잠깐 흐른다
-//  2번(자리 나누기): 표지는 점 모양. 연결망은 대표 프로젝트 아래 프로젝트 지도로 내려가 시기 순으로 펼쳐진다
+// 1. 표지 오른쪽의 점 모양
 //  k는 걸어온 길의 칸(0 웹개발 실무, 1 강화학습 연구, 2 AI 에이전트 교육과정, 3 지금 개인)
 const deco=document.getElementById('deco'),nodesL=document.getElementById('nodes'),stage=document.getElementById('stage');
 const accp=document.getElementById('accp'); // 포인트 색은 light-dark()라 캔버스에 그대로 못 써서, 이 요소에서 계산된 색을 읽는다
@@ -298,11 +294,11 @@ const makeMorph=()=>{stage.classList.add('off');const S=stage.clientWidth,dpr=de
  deco.innerHTML=`<canvas class="mcv"></canvas>`;nodesL.innerHTML=`<div class="mcap"><span class="mk"></span><b class="mt"></b><div class="ticks">${ORB.map((x,i)=>`<button type="button" data-i="${i}" aria-label="${x.t}"><i></i></button>`).join('')}</div></div>`;
  const cv=deco.firstChild,c=cv.getContext('2d');cv.width=S*dpr;cv.height=S*dpr;c.scale(dpr,dpr);
  const mk=nodesL.querySelector('.mk'),mt=nodesL.querySelector('.mt'),tk=[...nodesL.querySelectorAll('.ticks button')];
- const bx=S*.47,by=S*.0,bs=S*.53,sc=Math.max(1,bs/252),N=Math.round(560*Math.max(1,bs/252)); // 점 질감은 v2.7(가지 비교 때) 그대로, 밀도와 크기만 그림 크기에 맞춤
+ const bx=S*.47,by=S*.0,bs=S*.53,sc=Math.max(1,bs/252),N=Math.round(560*Math.max(1,bs/252));
  const g={focus(){},stop(){alive=false;cancelAnimationFrame(raf);clearInterval(typer);io.disconnect();apis.delete(g);stage.classList.remove('off');deco.innerHTML='';nodesL.innerHTML=''}};apis.add(g);
  const io=new IntersectionObserver(([e])=>{const was=vis;vis=e.isIntersecting;if(vis&&!was&&g.loop){cancelAnimationFrame(raf);raf=requestAnimationFrame(g.loop)}});io.observe(stage);
  SHP.then(all=>{if(!alive)return;const sh=all.map(p=>pick(p,N));
-  const pt=sh[0].map(([x,y])=>({x:bx+x*bs,y:by+y*bs,vx:0,vy:0,dl:Math.random()*320,z:(1.4+Math.random()*1.8)*sc,a:Math.random()<.12}));
+  const pt=sh[0].map(([x,y])=>({x:bx+x*bs,y:by+y*bs,vx:0,vy:0,dl:Math.random()*320,z:(1.4+Math.random()*1.8)*sc}));
   let k=0,t0=performance.now();const hold=3400;
   const type=()=>{clearInterval(typer);const x=ORB[k];mk.textContent=x.y;let n=0;mt.textContent='';typer=setInterval(()=>{n++;mt.textContent=x.t.slice(0,n);if(n>=x.t.length)clearInterval(typer)},38);
    tk.forEach((b,i)=>b.classList.toggle('on',i===k))};
@@ -316,15 +312,13 @@ const makeMorph=()=>{stage.classList.add('off');const S=stage.clientWidth,dpr=de
      if(e>p.dl){p.vx+=(bx+tg[i][0]*bs-p.x)*.03;p.vy+=(by+tg[i][1]*bs-p.y)*.03}
      if(ptr.in){const dx=p.x-ptr.x,dy=p.y-ptr.y,d=Math.hypot(dx,dy)||1;if(d<rr){const q=(rr-d)/rr*2.4;p.vx+=dx/d*q;p.vy+=dy/d*q}}
      p.vx*=.86;p.vy*=.86;p.x+=p.vx;p.y+=p.vy}
-    const A=acMode==='key'?tg[i][2]:p.a;c.globalAlpha=A?.95:.72;c.fillStyle=A?acc:ink;c.fillRect(p.x-p.z/2,p.y-p.z/2,p.z,p.z)});
+    const A=tg[i][2];c.globalAlpha=A?.95:.72;c.fillStyle=A?acc:ink;c.fillRect(p.x-p.z/2,p.y-p.z/2,p.z,p.z)});
    c.globalAlpha=1;if(!reduce&&vis)raf=requestAnimationFrame(g.loop)};
   raf=requestAnimationFrame(g.loop)});
  return g};
 
-let mode='split',curD=null,busy=false,raf2=0;
 const FEAT={2:0,1:1,0:2}; // 그림 번호 -> 대표 프로젝트 목록 번호
-curD=makeMorph();
-const afterEntry=()=>false;
+makeMorph();
 // 1-1. 표지 아랫줄 걸어온 길: 이름이 맞춰진 뒤 선이 왼쪽에서 그어지고 점이 차례로 찍힌다. 지금 칸의 점은 그해 색으로 천천히 숨 쉰다
 //  선 아래 가는 눈금은 마우스가 올라간 칸에서 부풀고(기본은 지금 칸), 그 칸에 올리면 그 시기 프로젝트가 앞으로 나온다
 const rt=document.getElementById('cvRoute'),rli=[...rt.querySelectorAll('li')],ruler=document.getElementById('ruler');
@@ -333,15 +327,15 @@ const swell=li=>{const rr=ruler.getBoundingClientRect(),lr=li.getBoundingClientR
  ticks.forEach((t,i)=>{const x=(i+.5)/ticks.length*rr.width,g=Math.exp(-Math.pow((x-fx)/46,2));t.style.height=(4+12*g).toFixed(1)+'px';t.style.opacity=(.35+.65*g).toFixed(2)})};
 swell(rli[3]);addEventListener('resize',()=>swell(rli[focusK??3]));
 // 칸에 올리면 그 칸의 점에서 그 시기 프로젝트 그림이 가지처럼 아래로 내려온다. 위쪽 글과 그림은 잠시 옅어진다
-//  대표 프로젝트 그림(색 테두리)을 누르면 대표 프로젝트 칸의 그 설명으로 간다. 오른쪽 점 모양도 함께 반응할지는 안내 상자에서 바꿔 볼 수 있다
-const BR=[[0,48],[150,100],[300,58]],rOn=[],rOff=[];let alsoMorph=true;coverEl.classList.add('rt-m');
+//  대표 프로젝트 그림(색 테두리)을 누르면 대표 프로젝트 칸의 그 설명으로 간다. 오른쪽 점 모양도 그 시기 그림으로 바뀐다
+const BR=[[0,48],[150,100],[300,58]],rOn=[],rOff=[];coverEl.classList.add('rt-m');
 rli.forEach((li,i)=>{const items=ORB.map((o,n)=>[o,n]).filter(([o])=>o.k===i),br=document.createElement('span');br.className='br';br.setAttribute('aria-hidden','true');
  br.innerHTML=`<svg class="brl">${items.map((_,j)=>{const [x,y]=BR[j],ex=x+21,ey=y,my=(7+ey)/2;return `<path pathLength="1" d="M7 7C7 ${my},${ex} ${my},${ex} ${ey}"/>`}).join('')}</svg>`+
   items.map(([o,n],j)=>`<button type="button" tabindex="-1" class="bn${FEAT[n]!=null?' fe':''}" data-n="${n}" style="left:${BR[j][0]}px;top:${BR[j][1]}px;--d:${120+j*80}ms">${o.s}<em>${FEAT[n]!=null?'<i>대표</i>':''}${o.t}</em></button>`).join('');
  li.append(br);
  br.querySelectorAll('.bn.fe').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();goTo(document.getElementById('work'));pickP(FEAT[b.dataset.n])}));
  const href=li.dataset.href;li.style.cursor='pointer';li.setAttribute('role','link');li.addEventListener('click',()=>location.href=href);li.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();location.href=href}});
- const on=()=>{swell(li);rli.forEach(x=>x.classList.toggle('on',x===li));coverEl.classList.add('rt-on');if(alsoMorph){focusK=i;apis.forEach(a=>a.focus())}},
+ const on=()=>{swell(li);rli.forEach(x=>x.classList.toggle('on',x===li));coverEl.classList.add('rt-on');focusK=i;apis.forEach(a=>a.focus())},
   off=()=>{focusK=null;swell(rli[3]);rli.forEach(x=>x.classList.remove('on'));coverEl.classList.remove('rt-on');apis.forEach(a=>a.focus())};
  li.addEventListener('pointerenter',on);li.addEventListener('pointerleave',off);li.addEventListener('focus',on);li.addEventListener('blur',off);rOn[i]=on;rOff[i]=off});
 // 소개 글의 굵은 낱말에 올려도 걸어온 길의 그 칸에 올린 것과 같이 반응한다(소개 글은 옅어지지 않음)
@@ -349,14 +343,13 @@ document.querySelectorAll('.kw').forEach(w=>{const k=+w.dataset.k;w.addEventList
 
 // 2. 들어올 때 이름(처음 한 번). 글자 설명 없이 신호 느낌만
 //  성상도: 이름 둘레 16개 격자에 흩어져 있던 점들이 이름 모양으로 모인다
-//  아이 다이어그램: 잡음 섞인 신호 파형이 겹쳐 흐리게 뭉개져 있다가, 잡음이 걷히며 눈 모양이 열리고 그 자리에 이름이 드러난다
-const nm=document.getElementById('nm'),tg=document.getElementById('tg'),fly=document.getElementById('fly');let raf=0,eff='qam';
+const nm=document.getElementById('nm'),fly=document.getElementById('fly');let raf=0;
 const setup=()=>{const cr=coverEl.getBoundingClientRect(),r=nm.getBoundingClientRect(),W=cr.width,H=cr.height,dpr=devicePixelRatio||1;
  fly.width=Math.round(W*dpr);fly.height=Math.round(H*dpr);Object.assign(fly.style,{width:W+'px',height:H+'px',opacity:1});const c=fly.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  nm.classList.add('hide');const ink=getComputedStyle(document.body).color,cs=getComputedStyle(nm),font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
  const x0=r.left-cr.left,y0=r.top-cr.top,nw=Math.ceil(r.width),nh=Math.ceil(r.height);c.font=font;const m=c.measureText(nm.textContent);const base=y0+(nh-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2+m.fontBoundingBoxAscent;
  return {c,W,H,dpr,ink,font,x0,y0,nw,nh,base}};
-const finish=(c,W,H)=>{nm.classList.remove('hide');coverEl.classList.add('ready');if(afterEntry())return;busy=false;fly.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>{fly.style.opacity=0;c.clearRect(0,0,W,H)}};
+const finish=(c,W,H)=>{nm.classList.remove('hide');coverEl.classList.add('ready');fly.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>{fly.style.opacity=0;c.clearRect(0,0,W,H)}};
 const run=(dur,frame,end)=>{const t0=performance.now();const f=now=>{const p=Math.min(1,(now-t0)/dur);frame(p);if(p<1)raf=requestAnimationFrame(f);else end()};raf=requestAnimationFrame(f)};
 const E={
  qam(){const {c,W,H,dpr,ink,font,x0,y0,nw,nh,base}=setup();
@@ -366,20 +359,8 @@ const E={
   const cx=x0+nw/2,cy=y0+nh/2,sx=nh*.5,sy=nh*.3;
   const st=pts.map(()=>{const i=Math.floor(Math.random()*4),j=Math.floor(Math.random()*4);return [cx+(i-1.5)*sx+gn()*sx*.17,cy+(j-1.5)*sy+gn()*sy*.17,Math.random()*.25]});
   run(1800,p=>{c.clearRect(0,0,W,H);c.strokeStyle=ink;c.globalAlpha=Math.max(0,1-p*2.2)*.4;c.lineWidth=1;c.beginPath();c.moveTo(cx-sx*2.6,cy);c.lineTo(cx+sx*2.6,cy);c.moveTo(cx,cy-sy*2.6);c.lineTo(cx,cy+sy*2.6);c.stroke();
-   c.globalAlpha=1;c.fillStyle=ink;pts.forEach((q,i)=>{const s=st[i],k=ease(Math.max(0,(p-s[2])/(1-s[2])));c.fillRect(s[0]+(q[0]-s[0])*k,s[1]+(q[1]-s[1])*k,step*.8,step*.8)})},()=>finish(c,W,H))},
- eye(){const {c,W,H,ink,font,x0,y0,nw,nh,base}=setup();
-  const ex0=x0-nh*.15,ex1=x0+nw+nh*.15,cy=y0+nh/2,A=nh*.42,T=(ex1-ex0)/3;
-  run(2800,p=>{
-   // 오실로스코프 잔상: 지난 프레임을 조금씩 지우고 새 파형을 겹친다
-   c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
-   const q=sm(p/.72),sg=A*(.5*(1-q)+.025),jit=T*.12*(1-q);
-   if(p<.82){c.strokeStyle=ink;c.lineWidth=1.3;c.globalAlpha=.32;
-    for(let n=0;n<7;n++){const b=[0,1,2,3,4].map(()=>Math.random()<.5?-1:1),dt=gn()*jit;c.beginPath();
-     for(let x=ex0;x<=ex1;x+=4){const u=(x-ex0+dt)/T+.5,k=Math.max(0,Math.min(3,Math.floor(u))),f=u-k,lv=b[k]+(b[k+1]-b[k])*(1-Math.cos(Math.PI*Math.min(1,Math.max(0,f))))/2,y=cy-lv*A+gn()*sg*.35;x===ex0?c.moveTo(x,y):c.lineTo(x,y)}
-     c.stroke()}}
-   // 눈이 열린 뒤 이름이 그 자리에 차오른다(잔상과 함께 지워지지 않게 따로 덧그림)
-   const na=sm((p-.5)/.4);if(na>0){c.globalAlpha=na*.35;c.fillStyle=ink;c.font=font;c.fillText(nm.textContent,x0,base)}c.globalAlpha=1},()=>finish(c,W,H))}};
-const play=()=>{cancelAnimationFrame(raf2);if(mode==='flow'&&curD&&!reduce){curD.els.forEach(e=>e.classList.add('pre'));deco.classList.add('pre')}if(reduce){coverEl.classList.add('ready');return}busy=true;cancelAnimationFrame(raf);coverEl.classList.remove('ready');E[eff]()};
+   c.globalAlpha=1;c.fillStyle=ink;pts.forEach((q,i)=>{const s=st[i],k=ease(Math.max(0,(p-s[2])/(1-s[2])));c.fillRect(s[0]+(q[0]-s[0])*k,s[1]+(q[1]-s[1])*k,step*.8,step*.8)})},()=>finish(c,W,H))}};
+const play=()=>{if(reduce){coverEl.classList.add('ready');return}cancelAnimationFrame(raf);coverEl.classList.remove('ready');E.qam()};
 document.fonts.ready.then(play);
 
 // 3. 대표 프로젝트: 이름에 마우스나 키보드 초점이 오면 오른쪽 그림이 바뀐다
@@ -412,8 +393,7 @@ swBtn.addEventListener('click',()=>openP(ptp.hidden));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ptp.hidden){openP(false);swBtn.focus()}});
 // 색 바뀜 효과(광원+색 안개). 모두 흐린 그라데이션이라 폰에서는 캔버스를 1배 해상도로 그려 부담을 줄인다: 고른 자리에서 밝은 심지가 켜지고 그해 색 빛무리와 흐린 빛가루가 바탕에 녹듯 퍼진다.
 //  새 바탕은 넓고 흐린 가장자리로 번지고, 그 앞쪽을 따라 옅은 그해 색 안개 덩이가 은은하게 흘러가다 사라진다.
-//  광원, 색 안개와 섞은 판을 견주어 이것으로 정함(2026-12-18, 비교 시안은 site의 fx-compare 가지).
-//  밤 화면은 흰빛을 섞지 않고 그해 색만 옅게 얹는다. 누른 자리가 거의 흰색까지 밝아져 눈부셨기 때문이다(2026-12-28)
+//  밤 화면은 흰빛을 섞지 않고 그해 색만 옅게 얹는다. 누른 자리가 흰색에 가까워지면 눈부시기 때문이다
 //  T(걸리는 시간), hit(p,x,y)(그 시점에 그 점이 새 바탕으로 덮였는지), draw(p,t)(한 장면).
 //  맨 위 띠는 반투명이라 번짐이 비치지 않으므로 hit으로 띠가 덮이기 시작하는 때와 다 덮이는 때를 재어 그동안 띠 색을 바꾸고,
 //  끝에 색 값을 바꿀 때는 글자색, 선색도 잠깐 부드럽게 넘어가게 한다(html.pt-fade)
