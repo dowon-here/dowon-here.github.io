@@ -2,12 +2,12 @@
 
 export const name = '김도원';
 
-// 연락처. 지원서와 같은 이메일을 쓴다. href가 없는 링크는 화면에 보이지 않는다(LinkedIn은 만든 뒤 채운다)
+// 연락처. 지원서와 같은 이메일을 쓴다. href가 없는 링크는 화면에 보이지 않는다
 // 메일 주소는 스팸 수집기가 페이지 원본에서 긁어 가지 못하게 앞뒤를 나눠 두고, 브라우저에서 합쳐 보여 준다(Base.astro). AI용 정리본에는 적지 않는다.
 export const emailParts = { user: 'wlsgur479', domain: 'gmail.com' };
 export const elsewhere: { label: string; href: string | null }[] = [
   { label: 'GitHub', href: 'https://github.com/dowon-here' },
-  { label: 'LinkedIn', href: null },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/dowon-here/' },
 ];
 export const intro =
   '웹개발로 시작하여 대학원에서 강화학습을 익히고, 이를 무선 네트워크 연구에 적용했습니다. 지금은 팀 프로젝트와 개인 도구를 AI와 함께 개발하며, 어떤 일을 맡기고 그 결과를 어떻게 검증할지 고민하고 있습니다.';
